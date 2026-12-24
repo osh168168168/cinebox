@@ -1,0 +1,35 @@
+name: Sync playlist
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.list-trigger'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch playlist
+        run: |
+          mkdir -p docs/lists
+          curl -fsSL -o docs/lists/cn-hn.m3u "https://aka.doubaocdn.com/s/j42lRU1vbg"
+          echo "extinf=$(grep -c '^#EXTINF' docs/lists/cn-hn.m3u)"
+          echo "url=$(grep -c '^http' docs/lists/cn-hn.m3u)"
+
+      - name: Commit playlist
+        run: |
+          git config user.name "cinebox-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add docs/lists/cn-hn.m3u
+          if git diff --cached --quiet; then
+            echo "no change"
+          else
+            git commit -m "chore(lists): expand channels"
+            git push
+          fi
