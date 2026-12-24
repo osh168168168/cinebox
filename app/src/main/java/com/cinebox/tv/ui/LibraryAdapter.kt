@@ -14,7 +14,7 @@ import com.cinebox.tv.data.ChannelNames
 import com.cinebox.tv.data.Quality
 
 /**
- * 分区式海报墙：先按「央视 / 卫视 / 地方台 / 其它」分组，
+ * 分区式海报墙：按「央视 / 卫视 / 地方台 / 港澳台 / 海外 / 其它」分组，
  * 每组一条标题，下面跟 5 列海报卡。
  */
 class LibraryAdapter(
@@ -33,7 +33,7 @@ class LibraryAdapter(
 
     fun submit(list: List<Channel>) {
         rows.clear()
-        list.groupBy { ChannelNames.section(it.name) }
+        list.groupBy { ChannelNames.section(it) }
             .entries
             .sortedBy { ChannelNames.sectionRank(it.key) }
             .forEach { (section, channels) ->
