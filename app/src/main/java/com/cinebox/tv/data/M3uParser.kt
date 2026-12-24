@@ -1,0 +1,100 @@
+package com.cinebox.tv.data
+
+/**
+ * 极简但仍能覆盖常见写法的 M3U / M3U8 解析器。
+ *
+ * 能处理：
+ *  - 标准 M3U：[#EXTM3U] + [#EXTINF:时长 属性,名称] + 地址
+ *  - #EXTGRP: 分组
+ *  - 无 #EXTINF 的纯地址列表（当作一个条目，名称取地址末段）
+ *  - HLS 媒体播放列表（#EXT-X-*）：整份文件视作一个可播地址
+ */
+object M3uParser {
+
+    private val ATTR_REGEX = Regex("""([A-Za-z0-9_-]+)\s*=\s*"([^"]*)"""")
+
+    fun parse(content: String, sourceName: String = ""): List<Channel> {
+        val lines = content.split('\n').map { it.trim().trimEnd('\r') }.filter { it.isNotEmpty() }
+        if (lines.isEmpty()) return emptyList()
+
+        // HLS 媒体播放列表本身就是一个视频地址，不当成列表解析
+        val isHlsMediaPlaylist = lines.any { it.startsWith("#EXT-X-TARGETDURATION") || it.startsWith("#EXT-X-STREAM-INF") }
+
+        val out = ArrayList<Channel>()
+        var name: String? = null
+        var logo: String? = null
+        var group: String? = null
+        var tvgId: String? = null
+        var duration: String? = null
+
+        for (line in lines) {
+            when {
+                line.startsWith("#EXTM3U") -> Unit
+
+                line.startsWith("#EXTINF:") -> {
+                    val body = line.removePrefix("#EXTINF:").trim()
+                    // 时长：到第一个空格或逗号为止；属性里即使有逗号也不会被误判
+                    duration = body.takeWhile { it != ' ' && it != ',' }.trim().ifEmpty { null }
+                    val attrs = parseAttributes(line)
+                    tvgId = attrs["tvg-id"]
+                    logo = attrs["tvg-logo"]
+                    group = attrs["group-title"] ?: group
+                    val title = nameOfExtinf(line)
+                    name = title.ifEmpty { attrs["tvg-name"] }
+                }
+
+                line.startsWith("#EXTGRP:") -> group = line.removePrefix("#EXTGRP:").trim()
+
+                line.startsWith("#") -> Unit
+
+                else -> {
+                    if (isHlsMediaPlaylist) continue
+                    out.add(
+                        Channel(
+                            name = name ?: guessName(line),
+                            url = line,
+                            logo = logo,
+                            group = group,
+                            tvgId = tvgId,
+                            duration = duration,
+                            sourceName = sourceName
+                        )
+                    )
+                    name = null
+                    logo = null
+                    tvgId = null
+                    duration = null
+                }
+            }
+        }
+        return out
+    }
+
+    private fun parseAttributes(line: String): Map<String, String> {
+        val map = HashMap<String, String>()
+        ATTR_REGEX.findAll(line).forEach { m ->
+            val key = m.groupValues[1].lowercase()
+            if (key != "extinf") map[key] = m.groupValues[2]
+        }
+        return map
+    }
+
+    /** 取最后一个「不在引号里」的逗号之后的文本作为名称 */
+    private fun nameOfExtinf(line: String): String {
+        var inQuotes = false
+        var lastComma = -1
+        for (i in line.indices) {
+            when (line[i]) {
+                '"' -> inQuotes = !inQuotes
+                ',' -> if (!inQuotes) lastComma = i
+            }
+        }
+        return if (lastComma >= 0) line.substring(lastComma + 1).trim() else ""
+    }
+
+    private fun guessName(url: String): String {
+        val path = url.substringBefore('?').trimEnd('/')
+        val last = path.substringAfterLast('/')
+        return last.ifEmpty { url }
+    }
+}
