@@ -52,7 +52,7 @@ class MainActivity : Activity() {
     private var currentPage = PAGE_LIBRARY
     private var currentSource: Source? = null
     private var channels: List<Channel> = emptyList()
-    private var onlyHd = false
+    private var onlyHd = false   // 由设置里「只看高清」初始化
     private val counts = HashMap<String, Int>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,6 +72,7 @@ class MainActivity : Activity() {
         sourceStore = SourceStore(this)
         historyStore = HistoryStore(this)
         settings = SettingsStore(this)
+        onlyHd = settings.hdOnly
 
         bindViews()
         setupNav()
@@ -227,28 +228,50 @@ class MainActivity : Activity() {
         val rowResume = findViewById<View>(R.id.row_resume)
         val resumeState = findViewById<TextView>(R.id.resume_state)
 
-        fun renderResume() {
-            resumeState.text = if (settings.autoResume) "开" else "关"
+        fun paint(state: TextView, on: Boolean) {
+            state.text = if (on) "开启" else "关闭"
+            state.setTextColor(
+                resources.getColor(if (on) R.color.accent else R.color.text_secondary)
+            )
         }
-        renderResume()
 
+        paint(resumeState, settings.autoResume)
         rowResume.setOnClickListener {
             settings.autoResume = !settings.autoResume
-            renderResume()
+            paint(resumeState, settings.autoResume)
         }
         rowResume.nextFocusLeftId = R.id.nav_settings
         TvFocus.attach(rowResume)
+
+        val rowHd = findViewById<View>(R.id.row_hd)
+        val hdState = findViewById<TextView>(R.id.hd_state)
+        paint(hdState, onlyHd)
+        rowHd.setOnClickListener {
+            onlyHd = !onlyHd
+            settings.hdOnly = onlyHd
+            paint(hdState, onlyHd)
+            renderHdFilter()
+            renderChannels()
+        }
+        rowHd.nextFocusLeftId = R.id.nav_settings
+        TvFocus.attach(rowHd)
+
+        val rowRefreshAll = findViewById<View>(R.id.row_refresh_all)
+        rowRefreshAll.setOnClickListener {
+            refreshAllSources()
+            showPage(PAGE_LIBRARY, takeFocus = false)
+        }
+        rowRefreshAll.nextFocusLeftId = R.id.nav_settings
+        TvFocus.attach(rowRefreshAll)
 
         val rowClear = findViewById<View>(R.id.row_clear_history)
         rowClear.setOnClickListener { confirmClearHistory() }
         rowClear.nextFocusLeftId = R.id.nav_settings
         TvFocus.attach(rowClear)
 
-        findViewById<TextView>(R.id.about_desc).text = buildString {
-            append(getString(R.string.settings_about_desc))
-            append("\n\n版本 v")
+        findViewById<TextView>(R.id.about_version).text = buildString {
+            append("v")
             append(runCatching { BuildConfig.VERSION_NAME }.getOrDefault("1.0.0"))
-            append("  ·  源码：github.com/osh168168168/cinebox")
         }
     }
 

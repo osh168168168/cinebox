@@ -18,7 +18,7 @@ CineBox is a *shell player*: it ships with **no content, no default sources and 
 
 ## Install
 
-Grab the latest APK from [Releases](https://github.com/osh168168168/cinebox/releases), or download the `CineBox-debug` artifact from the latest successful [Actions](https://github.com/osh168168168/cinebox/actions) run:
+Grab the latest APK from [Releases](https://github.com/osh168168168/cinebox/releases):
 
 ```bash
 adb install -r CineBox-1.0.0.apk

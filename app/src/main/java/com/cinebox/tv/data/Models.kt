@@ -22,8 +22,17 @@ data class Channel(
     val group: String? = null,
     val tvgId: String? = null,
     val duration: String? = null,
-    val sourceName: String = ""
-)
+    val sourceName: String = "",
+    /** 同一个频道的备份地址：前一个放不出来就自动换下一个 */
+    val urls: List<String> = emptyList()
+) {
+    /** 可依次尝试的全部地址（第一个是主地址） */
+    val allUrls: List<String>
+        get() = if (urls.isEmpty()) listOf(url) else urls
+
+    val hasBackup: Boolean
+        get() = allUrls.size > 1
+}
 
 /** 续播记录 */
 data class PlayRecord(

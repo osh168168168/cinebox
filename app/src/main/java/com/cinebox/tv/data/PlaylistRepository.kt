@@ -17,7 +17,8 @@ object PlaylistRepository {
 
     private const val CACHE_TTL_MS = 6 * 60 * 60 * 1000L
     private const val MAX_BYTES = 16 * 1024 * 1024
-    private const val UA = "CineBox/1.0 (Android TV; open source)"
+    private const val UA =
+        "Mozilla/5.0 (Linux; Android 9; SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
 
     private val executor = Executors.newFixedThreadPool(3)
     private val main = Handler(Looper.getMainLooper())
@@ -122,7 +123,58 @@ object PlaylistRepository {
     private fun cacheFile(context: Context, sourceId: String): File =
         File(File(context.cacheDir, "playlists"), "$sourceId.m3u")
 
+    private val RAW_RE =
+        Regex("""^https?://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/(.+)$""")
+    private val JSD_RE =
+        Regex("""^https?://(?:cdn\.jsdelivr\.net|fastly\.jsdelivr\.net)/gh/([^/]+)/([^/@]+)@([^/]+)/(.+)$""")
+    private val GH_RAW_RE =
+        Regex("""^https?://(?:www\.)?github\.com/([^/]+)/([^/]+)/raw/([^/]+)/(.+)$""")
+
+    /**
+     * GitHub / jsDelivr 这类地址在国内经常被拦，给同一个文件配几个镜像，
+     * 前一个连不上就自动试下一个。只是同一份清单的代理，不是内置内容源。
+     */
+    private fun mirrorChain(url: String): List<String> {
+        val chain = LinkedHashSet<String>()
+        chain.add(url)
+
+        fun addMirrors(owner: String, repo: String, branch: String, path: String) {
+            val raw = "https://raw.githubusercontent.com/$owner/$repo/$branch/$path"
+            chain.add("https://gh-proxy.com/$raw")
+            chain.add("https://ghproxy.net/$raw")
+            chain.add("https://cdn.jsdelivr.net/gh/$owner/$repo@$branch/$path")
+            chain.add(raw)
+        }
+
+        RAW_RE.find(url)?.let {
+            addMirrors(it.groupValues[1], it.groupValues[2], it.groupValues[3], it.groupValues[4])
+        }
+        JSD_RE.find(url)?.let {
+            addMirrors(it.groupValues[1], it.groupValues[2], it.groupValues[3], it.groupValues[4])
+        }
+        GH_RAW_RE.find(url)?.let {
+            addMirrors(it.groupValues[1], it.groupValues[2], it.groupValues[3], it.groupValues[4])
+        }
+        return chain.toList()
+    }
+
     private fun fetch(url: String): String {
+        var last: Exception? = null
+        for (candidate in mirrorChain(url)) {
+            try {
+                return fetchOnce(candidate)
+            } catch (e: Exception) {
+                last = e
+            }
+        }
+        val count = mirrorChain(url).size
+        throw IOException(
+            if (count > 1) "试了 $count 个地址都连不上（${last?.message ?: "无响应"}）"
+            else (last?.message ?: "网络请求失败")
+        )
+    }
+
+    private fun fetchOnce(url: String): String {
         var conn: HttpURLConnection? = null
         try {
             conn = (URL(url).openConnection() as HttpURLConnection).apply {

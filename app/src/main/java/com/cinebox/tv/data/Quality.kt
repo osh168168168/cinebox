@@ -33,7 +33,8 @@ object Quality {
         val n = name.uppercase()
         return when {
             n.contains("(SD)") || n.contains(" SD") -> Level.SD
-            n.contains("8K") || n.contains("2160") || n.contains("4K") -> Level.UHD
+            n.contains("4K") || n.contains("2160") -> Level.UHD
+            n.contains("8K") -> Level.UHD
             n.contains("HD") -> Level.HD
             else -> Level.UNKNOWN
         }

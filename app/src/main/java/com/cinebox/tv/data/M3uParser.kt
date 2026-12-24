@@ -67,7 +67,32 @@ object M3uParser {
                 }
             }
         }
-        return out
+        return mergeSameChannel(out)
+    }
+
+    /**
+     * 同一个频道在清单里出现多条时（常见于「一个台挂了几个源」），
+     * 合并成一个条目，把后面的地址收进 [Channel.urls]，
+     * 播放失败时 App 会自动换下一个地址。
+     * 只合并直播条目（时长 -1 / 未标注），点播内容保持原样。
+     */
+    private fun mergeSameChannel(list: List<Channel>): List<Channel> {
+        val merged = LinkedHashMap<String, Channel>()
+        for (ch in list) {
+            val live = ch.duration == null || ch.duration == "-1" || ch.duration == "0"
+            if (!live) {
+                merged["\u0000" + merged.size] = ch
+                continue
+            }
+            val key = ChannelNames.key(ch.name) + "|" + ch.group.orEmpty()
+            val exist = merged[key]
+            if (exist == null) {
+                merged[key] = ch.copy(urls = listOf(ch.url))
+            } else if (exist.allUrls.none { it == ch.url }) {
+                merged[key] = exist.copy(urls = exist.allUrls + ch.url)
+            }
+        }
+        return merged.values.toList()
     }
 
     private fun parseAttributes(line: String): Map<String, String> {

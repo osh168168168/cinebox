@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CineBox 影匣</string>
+    <string name="app_name">影匣</string>
     <string name="nav_library">媒体库</string>
     <string name="nav_sources">订阅源</string>
     <string name="nav_settings">设置</string>
@@ -29,4 +29,18 @@
 
     <string name="filter_all">全部频道</string>
     <string name="filter_hd">只看高清</string>
+
+    <string name="settings_subtitle">播放习惯、数据与关于</string>
+    <string name="settings_group_play">播放</string>
+    <string name="settings_group_data">数据</string>
+    <string name="settings_group_about">关于</string>
+    <string name="settings_resume_desc2">打开频道时从上次看到的位置接着播</string>
+    <string name="settings_hd">只看高清</string>
+    <string name="settings_hd_desc">媒体库默认只显示 1080p 及以上的频道</string>
+    <string name="settings_refresh_all">刷新所有订阅源</string>
+    <string name="settings_refresh_all_desc">重新拉取清单，更新频道和地址</string>
+    <string name="settings_clear_history_desc">清空所有频道的续播进度</string>
+    <string name="settings_repo">源码仓库</string>
+    <string name="settings_repo_value">github.com/osh168168168/cinebox</string>
+    <string name="settings_version">版本</string>
 </resources>

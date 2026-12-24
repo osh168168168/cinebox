@@ -52,6 +52,9 @@ class PlayerActivity : Activity() {
     private var url = ""
     private var retryCount = 0
     private var title = ""
+    /** 同一频道的全部地址，按顺序自动尝试 */
+    private val urls = ArrayList<String>()
+    private var urlIndex = 0
 
     private val hideRunnable = Runnable { if (seekBar.hasFocus().not()) hideControls() }
 
@@ -74,7 +77,13 @@ class PlayerActivity : Activity() {
                 View.SYSTEM_UI_FLAG_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
 
-        url = intent.getStringExtra(EXTRA_URL).orEmpty()
+        intent.getStringArrayListExtra(EXTRA_URLS)
+            ?.filter { it.isNotBlank() }
+            ?.let { urls.addAll(it) }
+        if (urls.isEmpty()) {
+            intent.getStringExtra(EXTRA_URL)?.takeIf { it.isNotBlank() }?.let { urls.add(it) }
+        }
+        url = urls.firstOrNull().orEmpty()
         title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
         if (url.isEmpty()) {
             finish()
@@ -148,20 +157,40 @@ class PlayerActivity : Activity() {
                     }, 2500)
                     return
                 }
+                // 这个地址彻底不行了，换下一个备用地址
+                if (urlIndex < urls.size - 1) {
+                    urlIndex++
+                    url = urls[urlIndex]
+                    errorView.visibility = View.VISIBLE
+                    errorView.text = "这个地址放不出来，正在切换备用源 ${urlIndex + 1}/${urls.size}…"
+                    showControls(autoHide = false)
+                    handler.postDelayed({
+                        if (!isFinishing && !isDestroyed) {
+                            playCurrent()
+                            showControls()
+                        }
+                    }, 1500)
+                    return
+                }
                 errorView.visibility = View.VISIBLE
                 errorView.text = buildString {
                     append("播放失败\n")
                     append(error.errorCodeName)
-                    append("\n\n这类公开直播源经常改地址或只对某些地区开放，换个台试试；\n如果经常失败，说明该源已经失效。\n\n地址：")
+                    if (urls.size > 1) {
+                        append("\n\n这个频道的 ")
+                        append(urls.size)
+                        append(" 个地址都试过了，暂时都放不出来。")
+                    } else {
+                        append("\n\n这类公开直播源经常改地址或只对某些地区开放，换个台试试；\n如果经常失败，说明该源已经失效。")
+                    }
+                    append("\n\n最后尝试的地址：")
                     append(url)
                 }
                 showControls(autoHide = false)
             }
         })
 
-        player.setMediaItem(MediaItem.fromUri(url))
-        player.prepare()
-        player.playWhenReady = true
+        playCurrent()
 
         playerView.requestFocus()
         showControls()
@@ -233,6 +262,22 @@ class PlayerActivity : Activity() {
     }
 
     // ---------------- 播放控制 ----------------
+
+    /** 播放当前选中的地址（失败会自动切到下一个） */
+    private fun playCurrent() {
+        if (!::player.isInitialized) return
+        retryCount = 0
+        errorView.visibility = View.GONE
+        updateTitleWithSource()
+        player.setMediaItem(MediaItem.fromUri(url))
+        player.prepare()
+        player.playWhenReady = true
+    }
+
+    private fun updateTitleWithSource() {
+        val text = if (urls.size > 1) "$title（源 ${urlIndex + 1}/${urls.size}）" else title
+        findViewById<TextView>(R.id.title_text).text = text
+    }
 
     private fun togglePlay() {
         if (!::player.isInitialized) return
@@ -441,6 +486,7 @@ class PlayerActivity : Activity() {
 
     companion object {
         private const val EXTRA_URL = "extra_url"
+        private const val EXTRA_URLS = "extra_urls"
         private const val EXTRA_TITLE = "extra_title"
         private const val SEEK_STEP_MS = 10_000L
         private const val UA =
@@ -449,6 +495,7 @@ class PlayerActivity : Activity() {
         fun start(context: Context, channel: Channel) {
             val intent = Intent(context, PlayerActivity::class.java).apply {
                 putExtra(EXTRA_URL, channel.url)
+                putStringArrayListExtra(EXTRA_URLS, ArrayList(channel.allUrls))
                 putExtra(EXTRA_TITLE, com.cinebox.tv.data.ChannelNames.display(channel.name))
             }
             context.startActivity(intent)

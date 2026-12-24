@@ -77,4 +77,24 @@ class M3uParserTest {
         val list = M3uParser.parse(content)
         assertTrue(list.isEmpty())
     }
+
+    @Test
+    fun `same channel with several urls is merged into one entry`() {
+        val content = """
+            #EXTM3U
+            #EXTINF:-1 group-title="地方台",海口新闻综合
+            https://live2.hkbtv.cn/live/tv2501.m3u8
+            #EXTINF:-1 group-title="地方台",海口新闻综合
+            http://124.225.35.97:16080/live/tv2401.m3u8
+            #EXTINF:-1 group-title="地方台",海口生活娱乐
+            https://live2.hkbtv.cn/live/tv2502.m3u8
+        """.trimIndent()
+
+        val list = M3uParser.parse(content, "海南")
+        assertEquals(2, list.size)
+        assertEquals(2, list[0].allUrls.size)
+        assertTrue(list[0].hasBackup)
+        assertEquals("https://live2.hkbtv.cn/live/tv2501.m3u8", list[0].url)
+        assertEquals(1, list[1].allUrls.size)
+    }
 }

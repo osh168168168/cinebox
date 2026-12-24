@@ -13,12 +13,13 @@ object ChannelNames {
     const val SEC_CCTV = "央视"
     const val SEC_SAT = "卫视"
     const val SEC_LOCAL = "地方台"
+    const val SEC_HAINAN = "海南"
     const val SEC_HKMO = "港澳台"
     const val SEC_OVERSEA = "海外"
     const val SEC_OTHER = "其它"
 
     private val KNOWN_SECTIONS = listOf(
-        SEC_CCTV, SEC_SAT, SEC_LOCAL, SEC_HKMO, SEC_OVERSEA, SEC_OTHER
+        SEC_CCTV, SEC_SAT, SEC_LOCAL, SEC_HAINAN, SEC_HKMO, SEC_OVERSEA, SEC_OTHER
     )
 
     /** 清单自己写了 group-title 的，优先按它分区（支持自定义清单） */
@@ -27,6 +28,8 @@ object ChannelNames {
         if (tag.isNotEmpty()) {
             if (tag in KNOWN_SECTIONS) return tag
             when {
+                tag.contains("海南") || tag.contains("海口") ||
+                    tag.contains("三沙") -> return SEC_HAINAN
                 tag.contains("央视") || tag.contains("CCTV", true) -> return SEC_CCTV
                 tag.contains("卫视") -> return SEC_SAT
                 tag.contains("港澳") || tag.contains("香港") ||
@@ -283,6 +286,7 @@ object ChannelNames {
         TABLE[key(rawName)]?.let { return it.section }
         val k = key(rawName)
         return when {
+            k.startsWith("海南") || k.startsWith("海口") || k.startsWith("三沙") -> SEC_HAINAN
             k.startsWith("CCTV") || k.startsWith("CHC") -> SEC_CCTV
             k.contains("Satellite", true) || k.contains("卫视") -> SEC_SAT
             else -> SEC_LOCAL
@@ -293,8 +297,9 @@ object ChannelNames {
         SEC_CCTV -> 0
         SEC_SAT -> 1
         SEC_LOCAL -> 2
-        SEC_HKMO -> 3
-        SEC_OVERSEA -> 4
-        else -> 5
+        SEC_HAINAN -> 3
+        SEC_HKMO -> 4
+        SEC_OVERSEA -> 5
+        else -> 6
     }
 }

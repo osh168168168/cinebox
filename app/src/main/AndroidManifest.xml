@@ -39,7 +39,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- 手机/盒子把 m3u 链接「分享到」本应用即可添加内容源 -->
+            <!-- 手机/盒子把 m3u 链接"分享到"本应用即可添加内容源 -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
