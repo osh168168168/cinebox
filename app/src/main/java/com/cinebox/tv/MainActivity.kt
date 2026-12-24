@@ -1,0 +1,441 @@
+package com.cinebox.tv
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.WindowManager
+import android.widget.EditText
+import android.widget.GridView
+import android.widget.ListView
+import android.widget.TextView
+import android.widget.Toast
+import com.cinebox.tv.data.Channel
+import com.cinebox.tv.data.HistoryStore
+import com.cinebox.tv.data.PlaylistRepository
+import com.cinebox.tv.data.SettingsStore
+import com.cinebox.tv.data.Source
+import com.cinebox.tv.data.SourceStore
+import com.cinebox.tv.ui.ChannelAdapter
+import com.cinebox.tv.ui.SourceAdapter
+import com.cinebox.tv.ui.TvFocus
+
+class MainActivity : Activity() {
+
+    private lateinit var sourceStore: SourceStore
+    private lateinit var historyStore: HistoryStore
+    private lateinit var settings: SettingsStore
+
+    private lateinit var pageLibrary: View
+    private lateinit var pageSources: View
+    private lateinit var pageSettings: View
+
+    private lateinit var navLibrary: TextView
+    private lateinit var navSources: TextView
+    private lateinit var navSettings: TextView
+
+    private lateinit var grid: GridView
+    private lateinit var emptyState: View
+    private lateinit var emptyDesc: TextView
+    private lateinit var libraryStatus: TextView
+    private lateinit var listSources: ListView
+    private lateinit var sourcesEmpty: View
+
+    private lateinit var channelAdapter: ChannelAdapter
+    private lateinit var sourceAdapter: SourceAdapter
+
+    private var currentPage = PAGE_LIBRARY
+    private var currentSource: Source? = null
+    private var channels: List<Channel> = emptyList()
+    private val counts = HashMap<String, Int>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_FULLSCREEN,
+            WindowManager.LayoutParams.FLAG_FULLSCREEN
+        )
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+
+        setContentView(R.layout.activity_main)
+
+        sourceStore = SourceStore(this)
+        historyStore = HistoryStore(this)
+        settings = SettingsStore(this)
+
+        bindViews()
+        setupNav()
+        setupGrid()
+        setupSourceList()
+        setupSettings()
+
+        val version = runCatching { BuildConfig.VERSION_NAME }.getOrDefault("1.0.0")
+        findViewById<TextView>(R.id.version_text).text = "v$version"
+
+        val sources = sourceStore.all()
+        currentSource = sources.firstOrNull { it.id == settings.lastSourceId } ?: sources.firstOrNull()
+
+        refreshSourcesPage()
+        showPage(PAGE_LIBRARY, takeFocus = false)
+
+        libraryStatus.text = ""
+        emptyState.visibility = View.VISIBLE
+        currentSource?.let { load(it, force = false, takeFocus = false) } ?: run {
+            emptyDesc.text = getString(R.string.empty_library_desc)
+        }
+
+        navLibrary.requestFocus()
+        handleShareIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        handleShareIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 从播放器回来时，刷新一下列表上的状态（例如进度变化）
+        refreshSourcesPage()
+    }
+
+    // ---------------- 视图初始化 ----------------
+
+    private fun bindViews() {
+        pageLibrary = findViewById(R.id.page_library)
+        pageSources = findViewById(R.id.page_sources)
+        pageSettings = findViewById(R.id.page_settings)
+
+        navLibrary = findViewById(R.id.nav_library)
+        navSources = findViewById(R.id.nav_sources)
+        navSettings = findViewById(R.id.nav_settings)
+
+        grid = findViewById(R.id.grid_channels)
+        emptyState = findViewById(R.id.empty_state)
+        emptyDesc = findViewById(R.id.empty_desc)
+        libraryStatus = findViewById(R.id.library_status)
+        listSources = findViewById(R.id.list_sources)
+        sourcesEmpty = findViewById(R.id.sources_empty)
+    }
+
+    private fun setupNav() {
+        navLibrary.setOnClickListener { showPage(PAGE_LIBRARY, takeFocus = true) }
+        navSources.setOnClickListener { showPage(PAGE_SOURCES, takeFocus = true) }
+        navSettings.setOnClickListener { showPage(PAGE_SETTINGS, takeFocus = true) }
+        TvFocus.attach(navLibrary, navSources, navSettings)
+    }
+
+    private fun setupGrid() {
+        channelAdapter = ChannelAdapter { channel -> openChannel(channel) }
+        grid.adapter = channelAdapter
+        grid.nextFocusLeftId = R.id.nav_library
+        grid.setOnItemClickListener { _, _, position, _ ->
+            openChannel(channelAdapter.getItem(position))
+        }
+    }
+
+    private fun setupSourceList() {
+        sourceAdapter = SourceAdapter(
+            onClick = { source -> selectSource(source) },
+            onDelete = { source -> confirmDelete(source) }
+        )
+        listSources.adapter = sourceAdapter
+
+        findViewById<View>(R.id.btn_add).apply {
+            setOnClickListener { showAddSourceDialog(null) }
+            TvFocus.attach(this)
+            nextFocusLeftId = R.id.nav_sources
+        }
+        findViewById<View>(R.id.btn_refresh).apply {
+            setOnClickListener { refreshAllSources() }
+            TvFocus.attach(this)
+            nextFocusLeftId = R.id.nav_sources
+        }
+    }
+
+    private fun setupSettings() {
+        val rowResume = findViewById<View>(R.id.row_resume)
+        val resumeState = findViewById<TextView>(R.id.resume_state)
+
+        fun renderResume() {
+            resumeState.text = if (settings.autoResume) "开" else "关"
+        }
+        renderResume()
+
+        rowResume.setOnClickListener {
+            settings.autoResume = !settings.autoResume
+            renderResume()
+        }
+        rowResume.nextFocusLeftId = R.id.nav_settings
+        TvFocus.attach(rowResume)
+
+        val rowClear = findViewById<View>(R.id.row_clear_history)
+        rowClear.setOnClickListener { confirmClearHistory() }
+        rowClear.nextFocusLeftId = R.id.nav_settings
+        TvFocus.attach(rowClear)
+
+        findViewById<TextView>(R.id.about_desc).text = buildString {
+            append(getString(R.string.settings_about_desc))
+            append("\n\n版本 v")
+            append(runCatching { BuildConfig.VERSION_NAME }.getOrDefault("1.0.0"))
+            append("  ·  源码：github.com/osh168168168/cinebox")
+        }
+    }
+
+    // ---------------- 页面切换 ----------------
+
+    private fun showPage(page: Int, takeFocus: Boolean) {
+        currentPage = page
+        pageLibrary.visibility = if (page == PAGE_LIBRARY) View.VISIBLE else View.GONE
+        pageSources.visibility = if (page == PAGE_SOURCES) View.VISIBLE else View.GONE
+        pageSettings.visibility = if (page == PAGE_SETTINGS) View.VISIBLE else View.GONE
+
+        val accent = resources.getColor(R.color.accent)
+        val normal = resources.getColor(R.color.text_primary)
+        navLibrary.setTextColor(if (page == PAGE_LIBRARY) accent else normal)
+        navSources.setTextColor(if (page == PAGE_SOURCES) accent else normal)
+        navSettings.setTextColor(if (page == PAGE_SETTINGS) accent else normal)
+
+        if (!takeFocus) return
+        when (page) {
+            PAGE_LIBRARY ->
+                if (grid.count > 0) grid.requestFocus() else navLibrary.requestFocus()
+            PAGE_SOURCES ->
+                if (listSources.count > 0) listSources.requestFocus()
+                else findViewById<View>(R.id.btn_add).requestFocus()
+            PAGE_SETTINGS ->
+                findViewById<View>(R.id.row_resume).requestFocus()
+        }
+    }
+
+    // ---------------- 内容源 ----------------
+
+    private fun load(source: Source, force: Boolean, takeFocus: Boolean = true) {
+        libraryStatus.text = "正在加载「${source.name}」…"
+        PlaylistRepository.load(this, source, force) { result ->
+            if (!isFinishing && !isDestroyed) {
+                onSourceLoaded(source, result, takeFocus)
+            }
+        }
+    }
+
+    private fun onSourceLoaded(
+        source: Source,
+        result: PlaylistRepository.FetchResult,
+        takeFocus: Boolean
+    ) {
+        currentSource = source
+        channels = result.channels
+        channelAdapter.submit(channels)
+        counts[source.id] = result.channels.size
+        settings.lastSourceId = source.id
+
+        libraryStatus.text = buildString {
+            append(source.name)
+            append(" · ")
+            append(result.channels.size)
+            append(" 个条目")
+            if (result.fromCache) append(" · 本地缓存")
+            if (result.error != null) append("  ·  ").append(result.error)
+        }
+
+        if (result.channels.isEmpty()) {
+            emptyState.visibility = View.VISIBLE
+            emptyDesc.text = if (result.error != null) {
+                "加载失败：${result.error}\n可以到「订阅源」按「刷新」重试"
+            } else {
+                getString(R.string.empty_library_desc)
+            }
+        } else {
+            emptyState.visibility = View.GONE
+            if (takeFocus && currentPage == PAGE_LIBRARY) grid.requestFocus()
+        }
+        refreshSourcesPage()
+    }
+
+    private fun refreshSourcesPage() {
+        val sources = sourceStore.all()
+        sources.forEach { s ->
+            if (!counts.containsKey(s.id)) {
+                PlaylistRepository.cached(s.id)?.let { counts[s.id] = it.size }
+            }
+        }
+        sourceAdapter.submit(sources, HashMap(counts))
+        val empty = sources.isEmpty()
+        sourcesEmpty.visibility = if (empty) View.VISIBLE else View.GONE
+        listSources.visibility = if (empty) View.GONE else View.VISIBLE
+    }
+
+    private fun selectSource(source: Source) {
+        currentSource = source
+        settings.lastSourceId = source.id
+        val cached = PlaylistRepository.cached(source.id)
+        if (cached != null) {
+            channels = cached
+            channelAdapter.submit(channels)
+            libraryStatus.text = "${source.name} · ${cached.size} 个条目 · 本地缓存"
+            emptyState.visibility = if (cached.isEmpty()) View.VISIBLE else View.GONE
+        } else {
+            channelAdapter.submit(emptyList())
+        }
+        showPage(PAGE_LIBRARY, takeFocus = true)
+        load(source, force = false)
+    }
+
+    private fun refreshAllSources() {
+        val sources = sourceStore.all()
+        if (sources.isEmpty()) {
+            toast("还没有订阅源，先添加一个")
+            return
+        }
+        toast("正在刷新 ${sources.size} 个源…")
+        sources.forEach { source ->
+            PlaylistRepository.load(this, source, forceRefresh = true) { result ->
+                if (!isFinishing && !isDestroyed) {
+                    counts[source.id] = result.channels.size
+                    if (source.id == currentSource?.id) {
+                        channels = result.channels
+                        channelAdapter.submit(channels)
+                        libraryStatus.text = buildString {
+                            append(source.name)
+                            append(" · ")
+                            append(result.channels.size)
+                            append(" 个条目")
+                            if (result.error != null) append("  ·  ").append(result.error)
+                        }
+                        emptyState.visibility =
+                            if (result.channels.isEmpty()) View.VISIBLE else View.GONE
+                    }
+                    refreshSourcesPage()
+                }
+            }
+        }
+    }
+
+    private fun openChannel(channel: Channel) {
+        val uri = channel.url
+        if (!uri.startsWith("http://") && !uri.startsWith("https://") &&
+            !uri.startsWith("rtsp://") && !uri.startsWith("rtmp://") &&
+            !uri.startsWith("file://") && !uri.startsWith("/")
+        ) {
+            toast("这个条目不是可播放的地址")
+            return
+        }
+        PlayerActivity.start(this, channel)
+    }
+
+    // ---------------- 添加 / 删除源 ----------------
+
+    private fun showAddSourceDialog(prefillUrl: String?) {
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_add_source, null)
+        val inputName = view.findViewById<EditText>(R.id.input_name)
+        val inputUrl = view.findViewById<EditText>(R.id.input_url)
+        if (!prefillUrl.isNullOrBlank()) inputUrl.setText(prefillUrl)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_add_title)
+            .setView(view)
+            .setPositiveButton(R.string.action_ok, null)
+            .setNegativeButton(R.string.action_cancel, null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val url = inputUrl.text.toString().trim()
+                if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                    toast("请填写 http/https 开头的播放列表地址")
+                    return@setOnClickListener
+                }
+                if (sourceStore.containsUrl(url)) {
+                    toast("这个源已经添加过了")
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                val source = sourceStore.add(inputName.text.toString(), url)
+                refreshSourcesPage()
+                selectSource(source)
+            }
+            inputUrl.requestFocus()
+        }
+        dialog.show()
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+    }
+
+    private fun confirmDelete(source: Source) {
+        AlertDialog.Builder(this)
+            .setTitle("删除订阅源")
+            .setMessage("确定删除「${source.name}」？\n只删除这条订阅，不影响你原来的播放列表文件。")
+            .setPositiveButton("删除") { _, _ ->
+                sourceStore.remove(source.id)
+                PlaylistRepository.evict(source.id)
+                counts.remove(source.id)
+                if (currentSource?.id == source.id) {
+                    currentSource = sourceStore.all().firstOrNull()
+                    settings.lastSourceId = currentSource?.id
+                    channels = emptyList()
+                    channelAdapter.submit(channels)
+                    val next = currentSource
+                    if (next == null) {
+                        libraryStatus.text = ""
+                        emptyState.visibility = View.VISIBLE
+                        emptyDesc.text = getString(R.string.empty_library_desc)
+                    } else {
+                        load(next, force = false)
+                    }
+                }
+                refreshSourcesPage()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun confirmClearHistory() {
+        AlertDialog.Builder(this)
+            .setTitle("清除播放记录")
+            .setMessage("会删掉所有续播进度，播放内容和订阅源不受影响。")
+            .setPositiveButton("清除") { _, _ ->
+                historyStore.clear()
+                toast("播放记录已清除")
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    // ---------------- 分享进来的链接 ----------------
+
+    private fun handleShareIntent(intent: Intent?) {
+        if (intent == null) return
+        val url = when (intent.action) {
+            Intent.ACTION_VIEW -> intent.dataString
+            Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let { firstUrl(it) }
+            else -> null
+        } ?: return
+
+        val clean = url.trim()
+        if (!clean.startsWith("http://") && !clean.startsWith("https://")) return
+        if (sourceStore.containsUrl(clean)) {
+            toast("这个源已经添加过了")
+            return
+        }
+        window.decorView.post { showAddSourceDialog(clean) }
+    }
+
+    private fun firstUrl(text: String): String? =
+        Regex("""https?://[^\s"')<>]+""").find(text)?.value
+
+    private fun toast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    companion object {
+        private const val PAGE_LIBRARY = 0
+        private const val PAGE_SOURCES = 1
+        private const val PAGE_SETTINGS = 2
+    }
+}
