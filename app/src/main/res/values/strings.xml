@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CineBox 影匣</string>
+    <string name="nav_library">媒体库</string>
+    <string name="nav_sources">订阅源</string>
+    <string name="nav_settings">设置</string>
+
+    <string name="empty_library_title">媒体库是空的</string>
+    <string name="empty_library_desc">去「订阅源」添加一个 M3U / M3U8 播放列表地址\n只支持你自己有权访问的内容</string>
+
+    <string name="source_add">添加订阅源</string>
+    <string name="source_refresh">刷新</string>
+    <string name="source_delete">删除</string>
+    <string name="source_empty">还没有订阅源。按「添加订阅源」，粘贴一个 M3U 播放列表链接。</string>
+
+    <string name="dialog_add_title">添加 M3U 订阅源</string>
+    <string name="hint_source_name">名称（可留空）</string>
+    <string name="hint_source_url">播放列表地址，例如 http://example.com/list.m3u</string>
+    <string name="action_ok">确定</string>
+    <string name="action_cancel">取消</string>
+
+    <string name="settings_resume">自动续播</string>
+    <string name="settings_resume_desc">从上次看到的位置继续播放</string>
+    <string name="settings_clear_history">清除播放记录</string>
+    <string name="settings_about">关于</string>
+    <string name="settings_about_desc">CineBox 是一个开源的空壳播放器：不内置、不提供任何影视内容，只播放你自己添加的合法片源。</string>
+
+    <string name="player_error">播放失败，请检查网络或片源地址</string>
+</resources>
