@@ -124,18 +124,14 @@
                 android:layout_weight="1"
                 android:clipChildren="false">
 
-                <GridView
+                <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/grid_channels"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:clipChildren="false"
                     android:clipToPadding="false"
-                    android:horizontalSpacing="16dp"
-                    android:numColumns="5"
                     android:paddingBottom="16dp"
-                    android:scrollbars="none"
-                    android:stretchMode="columnWidth"
-                    android:verticalSpacing="20dp" />
+                    android:scrollbars="none" />
 
                 <LinearLayout
                     android:id="@+id/empty_state"
