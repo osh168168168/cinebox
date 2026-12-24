@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-label="CineBox - open source Android TV player">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B0D12"/>
+      <stop offset="55%" stop-color="#12151D"/>
+      <stop offset="100%" stop-color="#1B2030"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.24" cy="0.55" r="0.55">
+      <stop offset="0%" stop-color="#FFC14D" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#FFC14D" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#FFC14D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFD98A"/>
+      <stop offset="100%" stop-color="#FFB01F"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <ellipse cx="330" cy="352" rx="420" ry="300" fill="url(#glow)"/>
+
+  <!-- 电视机身 -->
+  <g transform="translate(96,150)">
+    <rect x="0" y="0" width="470" height="290" rx="26" fill="none" stroke="url(#gold)" stroke-width="4"/>
+    <rect x="22" y="22" width="426" height="246" rx="14" fill="#0C0F16" stroke="#FFC14D" stroke-opacity="0.35" stroke-width="2"/>
+    <path d="M196 100 L268 145 L196 190 Z" fill="url(#gold)"/>
+    <rect x="170" y="302" width="130" height="12" rx="6" fill="url(#gold)"/>
+    <rect x="110" y="322" width="250" height="14" rx="7" fill="url(#gold)" fill-opacity="0.75"/>
+    <path d="M110 -26 L74 -62" stroke="url(#gold)" stroke-width="7" stroke-linecap="round"/>
+    <path d="M366 -26 L402 -62" stroke="url(#gold)" stroke-width="7" stroke-linecap="round"/>
+  </g>
+
+  <!-- 文字 -->
+  <text x="650" y="300" font-family="Helvetica, Arial, sans-serif" font-size="112" font-weight="700" fill="url(#gold)">CineBox</text>
+  <text x="654" y="356" font-family="Helvetica, Arial, sans-serif" font-size="30" font-weight="500" fill="#F2F4F8" letter-spacing="1">OPEN SOURCE ANDROID TV PLAYER</text>
+  <text x="654" y="404" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#9AA3B2">M3U subscriptions · ExoPlayer · Remote-first · Zero bundled content</text>
+
+  <rect x="654" y="440" width="120" height="4" rx="2" fill="#FFC14D" fill-opacity="0.7"/>
+  <text x="654" y="486" font-family="Helvetica, Arial, sans-serif" font-size="21" fill="#9AA3B2">github.com/osh168168168/cinebox</text>
+</svg>
