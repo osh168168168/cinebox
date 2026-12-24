@@ -56,13 +56,18 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
-      - name: Rename APK for release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Prepare release APK
         run: |
+          set -eux
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/CineBox-${GITHUB_REF_NAME}.apk"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            NAME="${GITHUB_REF_NAME}"
+          else
+            NAME="v1.0.0"
+          fi
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/CineBox-${NAME}.apk"
 
-      - name: Publish release asset
+      - name: Publish release on tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
@@ -74,3 +79,24 @@ jobs:
             > 本项目不提供任何影视内容或内容源，请自行准备你有权访问的 M3U 播放列表。
 
             安装：下载下方 APK，`adb install -r` 或用 U 盘拷到电视安装。
+
+      # main 上首次跑通时自动补一个 1.0.0 release，已有则跳过
+      - name: Create initial release if missing
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eux
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            echo "release v1.0.0 already exists, skip"
+          else
+            gh release create v1.0.0 "dist/CineBox-v1.0.0.apk" \
+              --target "$GITHUB_SHA" \
+              --title "CineBox 影匣 1.0.0" \
+              --notes "首个公开版本（debug 签名，供侧载安装）。
+
+> 本项目不提供任何影视内容或内容源，只播放你自己添加的合法 M3U 订阅。
+
+## 安装
+下载 CineBox-v1.0.0.apk，`adb install -r CineBox-v1.0.0.apk`，或拷到 U 盘插电视安装。"
+          fi
