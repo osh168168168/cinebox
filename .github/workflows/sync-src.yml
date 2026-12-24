@@ -21,9 +21,8 @@ jobs:
       - name: Fetch source archive
         run: |
           set -e
-          curl -fsSL -o /tmp/src.zip "https://aka.doubaocdn.com/s/kRS9U89UL2"
+          curl -fsSL -o /tmp/src.zip "https://aka.doubaocdn.com/s/6acIswIUqS"
           ls -l /tmp/src.zip
-          unzip -l /tmp/src.zip | tail -3
 
       - name: Replace app sources
         run: |
@@ -40,6 +39,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "no changes"
           else
-            git commit -m "feat: sync v1.5.3 source (7 sections, multi-source failover, redesigned settings, mint icon)"
+            git commit -m "feat: sync v1.5.4 source"
             git push
           fi
