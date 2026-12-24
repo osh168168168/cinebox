@@ -13,7 +13,32 @@ object ChannelNames {
     const val SEC_CCTV = "央视"
     const val SEC_SAT = "卫视"
     const val SEC_LOCAL = "地方台"
+    const val SEC_HKMO = "港澳台"
+    const val SEC_OVERSEA = "海外"
     const val SEC_OTHER = "其它"
+
+    private val KNOWN_SECTIONS = listOf(
+        SEC_CCTV, SEC_SAT, SEC_LOCAL, SEC_HKMO, SEC_OVERSEA, SEC_OTHER
+    )
+
+    /** 清单自己写了 group-title 的，优先按它分区（支持自定义清单） */
+    fun section(channel: Channel): String {
+        val tag = channel.group?.trim().orEmpty()
+        if (tag.isNotEmpty()) {
+            if (tag in KNOWN_SECTIONS) return tag
+            when {
+                tag.contains("央视") || tag.contains("CCTV", true) -> return SEC_CCTV
+                tag.contains("卫视") -> return SEC_SAT
+                tag.contains("港澳") || tag.contains("香港") ||
+                    tag.contains("澳门") || tag.contains("台湾") -> return SEC_HKMO
+                tag.contains("海外") || tag.contains("国际") ||
+                    tag.contains("外国") -> return SEC_OVERSEA
+                tag.contains("地方") -> return SEC_LOCAL
+                tag.contains("其它") || tag.contains("其他") -> return SEC_OTHER
+            }
+        }
+        return section(channel.name)
+    }
 
     data class Info(val display: String, val section: String)
 
@@ -190,6 +215,42 @@ object ChannelNames {
         loc("Zhejiang International Channel", "浙江国际频道")
         loc("Zhejiang Minsheng Leisure", "浙江民生休闲")
 
+        // ---------------- 港澳台 ----------------
+        fun hk(k: String, cn: String) = put(k, Info(cn, SEC_HKMO))
+        hk("Lotus TV", "澳门莲花卫视")
+        hk("Pet Club TV", "宠物俱乐部频道")
+        hk("TVBS-Asia", "TVBS 亚洲台")
+        hk("Beautiful Life TV", "美好生活台")
+        hk("CGNTV Chinese", "CGNTV 中文台")
+        hk("Taiwan Indigenous TV", "台湾原住民电视台")
+        hk("WXTV", "WXTV 综合")
+        hk("Jade", "翡翠台")
+        hk("Pearl", "明珠台")
+        hk("ViuTV", "ViuTV")
+        hk("ViuTVsix", "ViuTVsix")
+        hk("HOY TV", "HOY TV")
+        hk("Phoenix Chinese Channel", "凤凰卫视中文台")
+        hk("Phoenix InfoNews Channel", "凤凰卫视资讯台")
+        hk("Phoenix Movies Channel", "凤凰卫视电影台")
+        hk("Phoenix Hong Kong Channel", "凤凰卫视香港台")
+        hk("RTHK TV 31", "香港电者31台")
+        hk("RTHK TV 32", "香港电者32台")
+        hk("RTHK TV 33", "香港电者33台")
+        hk("RTHK TV 34", "香港电者34台")
+        hk("RTHK TV 35", "香港电者35台")
+        hk("TDM Ou Mun", "澳门广视 澳门台")
+        hk("TDM Entertainment", "澳门广视 娱乐台")
+        hk("TDM Sports", "澳门广视 体育台")
+        hk("TDM-Macau Satellite", "澳门广视 卫星台")
+        hk("Canal Macau", "澳门电视台")
+        hk("CTi Entertainment", "中天娱乐台")
+        hk("CTi Variety", "中天综合台")
+        hk("CTi News", "中天新闻台")
+        hk("CTS", "华视主频")
+        hk("FTV", "民视无线台")
+        hk("TTV", "台视主频")
+        hk("CTV", "中视主频")
+
         // ---------------- 其它 ----------------
         fun oth(k: String, cn: String) = put(k, Info(cn, SEC_OTHER))
         oth("ABN China", "ABN 中文台")
@@ -232,6 +293,8 @@ object ChannelNames {
         SEC_CCTV -> 0
         SEC_SAT -> 1
         SEC_LOCAL -> 2
-        else -> 3
+        SEC_HKMO -> 3
+        SEC_OVERSEA -> 4
+        else -> 5
     }
 }
