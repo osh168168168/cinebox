@@ -25,7 +25,14 @@ object ChannelNames {
     /** 清单自己写了 group-title 的，优先按它分区（支持自定义清单） */
     fun section(channel: Channel): String {
         val tag = channel.group?.trim().orEmpty()
+        // 台名本身就是海南本地台的，就算清单把它写在「卫视 / 地方台 / 其它」组里，
+        // 也一律单独归到「海南」分区，保证海南台永远能独立成段
+        val isHainanName = channel.name.contains("海南") ||
+                channel.name.contains("海口") || channel.name.contains("三沙")
         if (tag.isNotEmpty()) {
+            if (tag == SEC_HAINAN) return SEC_HAINAN
+            if (isHainanName && (tag == SEC_SAT || tag == SEC_LOCAL ||
+                        tag == SEC_OTHER)) return SEC_HAINAN
             if (tag in KNOWN_SECTIONS) return tag
             when {
                 tag.contains("海南") || tag.contains("海口") ||
