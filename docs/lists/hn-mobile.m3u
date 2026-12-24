@@ -1,0 +1,259 @@
+#EXTM3U
+#EXTINF:-1 group-title="央视",CCTV-1 综合
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000007000000001243/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-2 财经
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000008000000047431/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-3 综艺
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000008000000047432/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-4 中文国际
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000008000000047433/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-5 体育
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000008000000047434/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-5+ 体育赛事
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000008000000047442/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-6 电影
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000008000000047435/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-7 国防军事
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000008000000047436/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-8 电视剧
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000008000000047437/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-9 纪录
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000008000000047438/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-10 科教
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000008000000047439/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-11 戏曲
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000026000000446966/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-12 社会与法
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000008000000047440/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-13 新闻
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000050000000133801/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-14 少儿
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000008000000047441/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-15 音乐
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000026000000446967/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-16 奥林匹克
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000085000000178450/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-17 农业农村
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000025000000024152/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-4 中文国际·欧洲
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000071000000305577/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-4 中文国际·美洲
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000071000000305581/main.m3u8
+#EXTINF:-1 group-title="央视",CCTV-4K 超高清
+http://tvgslb.hn.chinamobile.com:8089/180000001001/32023092211020848462000290559536/main.m3u8
+#EXTINF:-1 group-title="央视",CGTN
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000000000000020000000000182292/main.m3u8
+#EXTINF:-1 group-title="央视",CGTN新闻
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000000000000020000000000182305/main.m3u8
+#EXTINF:-1 group-title="央视",CGTN法语
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000071000000305586/main.m3u8
+#EXTINF:-1 group-title="央视",CGTN俄语
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000071000000305589/main.m3u8
+#EXTINF:-1 group-title="央视",CGTN西语
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000071000000305582/main.m3u8
+#EXTINF:-1 group-title="央视",CGTN阿语
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000071000000305587/main.m3u8
+#EXTINF:-1 group-title="海外",CNA
+https://d2e1asnsl7br7b.cloudfront.net/7782e205e72f43aeb4a48ec97f66ebbe/index_5.m3u8
+#EXTINF:-1 group-title="海外",Arirang
+https://amdlive-ch01-ctnd-com.akamaized.net/arirang_1ch/smil:arirang_1ch.smil/chunklist_b3256000_sleng.m3u8
+#EXTINF:-1 group-title="央视",CHC影迷电影
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000050000000448841/main.m3u8
+#EXTINF:-1 group-title="央视",CHC家庭影院
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000050000000448840/main.m3u8
+#EXTINF:-1 group-title="央视",CHC动作电影
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000050000000448842/main.m3u8
+#EXTINF:-1 group-title="地方台",永州新闻
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000070000000360264/main.m3u8
+#EXTINF:-1 group-title="卫视",湖南卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000064000000308827/main.m3u8
+#EXTINF:-1 group-title="地方台",湖南经视
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000002000000113182/main.m3u8
+#EXTINF:-1 group-title="地方台",湖南都市
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000007000000001249/main.m3u8
+#EXTINF:-1 group-title="地方台",湖南爱晚
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000008000000047425/main.m3u8
+#EXTINF:-1 group-title="地方台",湖南国际
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000008000000047426/main.m3u8
+#EXTINF:-1 group-title="地方台",湖南娱乐
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000007000000001248/main.m3u8
+#EXTINF:-1 group-title="地方台",湖南电影
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000007000000001246/main.m3u8
+#EXTINF:-1 group-title="地方台",湖南电视剧
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000007000000001245/main.m3u8
+#EXTINF:-1 group-title="卫视",浙江卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/32025091110262252695540491433081/main.m3u8
+#EXTINF:-1 group-title="卫视",东方卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/32025091110262078079170451541005/main.m3u8
+#EXTINF:-1 group-title="卫视",北京卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001001/32025041016455754529971118212688/main.m3u8
+#EXTINF:-1 group-title="卫视",江苏卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001001/32025091110262178928213010539289/main.m3u8
+#EXTINF:-1 group-title="卫视",广东卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/32025061216045554851550640574941/main.m3u8
+#EXTINF:-1 group-title="卫视",深圳卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/32025061216044934209640975946187/main.m3u8
+#EXTINF:-1 group-title="卫视",四川卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/32025091110262063636605981698869/main.m3u8
+#EXTINF:-1 group-title="卫视",山东卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001001/32025091110262122088149630612658/main.m3u8
+#EXTINF:-1 group-title="卫视",重庆卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/32026111610500347864354399268579/main.m3u8
+#EXTINF:-1 group-title="卫视",江西卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001001/32026111610500376311633574640630/main.m3u8
+#EXTINF:-1 group-title="卫视",辽宁卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/32026111610500220133776679806559/main.m3u8
+#EXTINF:-1 group-title="卫视",天津卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001001/32026111610494232583292284550318/main.m3u8
+#EXTINF:-1 group-title="卫视",贵州卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001001/32026111610500452798330640866493/main.m3u8
+#EXTINF:-1 group-title="卫视",安徽卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000016000000007224/main.m3u8
+#EXTINF:-1 group-title="卫视",东南卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000010000000040459/main.m3u8
+#EXTINF:-1 group-title="卫视",甘肃卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000050000000133802/main.m3u8
+#EXTINF:-1 group-title="卫视",广西卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000090000000215605/main.m3u8
+#EXTINF:-1 group-title="海南",海南卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000057000000208265/main.m3u8
+#EXTINF:-1 group-title="卫视",河北卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000016000000007223/main.m3u8
+#EXTINF:-1 group-title="卫视",河南卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000057000000208264/main.m3u8
+#EXTINF:-1 group-title="卫视",湖北卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000008000000047447/main.m3u8
+#EXTINF:-1 group-title="卫视",吉林卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000057000000208223/main.m3u8
+#EXTINF:-1 group-title="卫视",云南卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000090000000215606/main.m3u8
+#EXTINF:-1 group-title="海南",三沙卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000031000000068476/main.m3u8
+#EXTINF:-1 group-title="卫视",青海卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000090000000215609/main.m3u8
+#EXTINF:-1 group-title="卫视",陕西卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000090000000215607/main.m3u8
+#EXTINF:-1 group-title="卫视",山西卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000000000000020000000000182271/main.m3u8
+#EXTINF:-1 group-title="卫视",西藏卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000000000000020000000000182274/main.m3u8
+#EXTINF:-1 group-title="卫视",新疆卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000000000000020000000000182275/main.m3u8
+#EXTINF:-1 group-title="卫视",兵团卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000022000000381024/main.m3u8
+#EXTINF:-1 group-title="卫视",黑龙江卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000008000000047449/main.m3u8
+#EXTINF:-1 group-title="卫视",内蒙古卫视
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000000000000020000000000182272/main.m3u8
+#EXTINF:-1 group-title="卫视",大湾区卫视
+http://tvgslb.hn.chinamobile.com:8089/000000001000/1000000002000011619/1.m3u8
+#EXTINF:-1 group-title="其它",CETV-1 综合教育
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000016000000007220/main.m3u8
+#EXTINF:-1 group-title="其它",CETV-2 空中课堂
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000024000000361367/main.m3u8
+#EXTINF:-1 group-title="其它",CETV-4 职业教育
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000024000000361368/main.m3u8
+#EXTINF:-1 group-title="其它",CETV-早期教育
+http://tvgslb.hn.chinamobile.com:8089/180000001002/32023060222354368427501888132813/main.m3u8
+#EXTINF:-1 group-title="央视",风云剧场
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000091000000244807/main.m3u8
+#EXTINF:-1 group-title="央视",风云音乐
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000091000000244809/main.m3u8
+#EXTINF:-1 group-title="央视",第一剧场
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000091000000244808/main.m3u8
+#EXTINF:-1 group-title="央视",女性时尚
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000091000000244811/main.m3u8
+#EXTINF:-1 group-title="央视",风云足球
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000091000000244800/main.m3u8
+#EXTINF:-1 group-title="央视",兵器科技
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000091000000244796/main.m3u8
+#EXTINF:-1 group-title="央视",怀旧剧场
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000091000000244806/main.m3u8
+#EXTINF:-1 group-title="央视",世界地理
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000091000000244805/main.m3u8
+#EXTINF:-1 group-title="央视",文化精品
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000091000000244810/main.m3u8
+#EXTINF:-1 group-title="央视",央视台球
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000091000000244803/main.m3u8
+#EXTINF:-1 group-title="央视",高尔夫网球
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000091000000244801/main.m3u8
+#EXTINF:-1 group-title="央视",电视指南
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000091000000244797/main.m3u8
+#EXTINF:-1 group-title="其它",快乐垂钓
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000010000000040368/main.m3u8
+#EXTINF:-1 group-title="其它",金鹰纪实
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000016000000007228/main.m3u8
+#EXTINF:-1 group-title="其它",金鹰卡通
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000007000000001247/main.m3u8
+#EXTINF:-1 group-title="央视",武术世界
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000064000000308859/main.m3u8
+#EXTINF:-1 group-title="央视",文物宝库
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000064000000308848/main.m3u8
+#EXTINF:-1 group-title="央视",梨园频道
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000064000000308847/main.m3u8
+#EXTINF:-1 group-title="央视",茶频道
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000025000000316196/main.m3u8
+#EXTINF:-1 group-title="其它",黑莓电影
+http://gslbserv.itv.cmvideo.cn/index.m3u8?channel-id=ystenlive&Contentid=8785669936177902664&livemode=1&stbId=4
+#EXTINF:-1 group-title="其它",黑莓动画
+http://gslbserv.itv.cmvideo.cn/index.m3u8?channel-id=ystenlive&Contentid=6497762188035533951&livemode=1&stbId=4
+#EXTINF:-1 group-title="其它",哒啵赛事
+http://gslbserv.itv.cmvideo.cn/index.m3u8?channel-id=ystenlive&Contentid=1000000001000003775&livemode=1&stbId=4
+#EXTINF:-1 group-title="其它",纪实科教
+http://tvgslb.hn.chinamobile.com:8089/180000001002/32024021915401878655075619734783/main.m3u8
+#EXTINF:-1 group-title="其它",卡酷少儿
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000090000000215608/main.m3u8
+#EXTINF:-1 group-title="其它",天元围棋
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000010000000040365/main.m3u8
+#EXTINF:-1 group-title="其它",睛彩篮球
+http://tvgslb.hn.chinamobile.com:8089/000000002000/1000000006000270002/1.m3u8
+#EXTINF:-1 group-title="其它",睛彩青少
+http://tvgslb.hn.chinamobile.com:8089/000000002000/1000000006000270007/1.m3u8
+#EXTINF:-1 group-title="其它",睛彩竞技
+http://tvgslb.hn.chinamobile.com:8089/000000002000/1000000006000270001/1.m3u8
+#EXTINF:-1 group-title="其它",睛彩广场舞
+http://tvgslb.hn.chinamobile.com:8089/180000001001/32026101018111537135226432583276/main.m3u8
+#EXTINF:-1 group-title="其它",多彩文体
+http://tvgslb.hn.chinamobile.com:8089/180000001002/32024042210575059626176209727023/main.m3u8
+#EXTINF:-1 group-title="其它",都市剧场
+http://tvgslb.hn.chinamobile.com:8089/180000001001/32024042210583485808646614571396/main.m3u8
+#EXTINF:-1 group-title="其它",动漫秀场
+http://tvgslb.hn.chinamobile.com:8089/180000001002/32024042210585548805959716256407/main.m3u8
+#EXTINF:-1 group-title="其它",法治天地
+http://tvgslb.hn.chinamobile.com:8089/180000001001/32024042210594333901402503226852/main.m3u8
+#EXTINF:-1 group-title="其它",金色学堂
+http://tvgslb.hn.chinamobile.com:8089/180000001002/32024042211003612942969703619522/main.m3u8
+#EXTINF:-1 group-title="其它",游戏风云
+http://tvgslb.hn.chinamobile.com:8089/180000001001/32024042211010049110856436458678/main.m3u8
+#EXTINF:-1 group-title="其它",乐游频道
+http://tvgslb.hn.chinamobile.com:8089/180000001002/32024042210562120685964078060674/main.m3u8
+#EXTINF:-1 group-title="其它",生活时尚
+http://tvgslb.hn.chinamobile.com:8089/180000001001/32024042211012947472200435228155/main.m3u8
+#EXTINF:-1 group-title="其它",东方财经
+http://tvgslb.hn.chinamobile.com:8089/180000001002/32024042209595643000133896920951/main.m3u8
+#EXTINF:-1 group-title="其它",湖南教育
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000023000000196697/main.m3u8
+#EXTINF:-1 group-title="其它",快乐购
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000008000000047427/main.m3u8
+#EXTINF:-1 group-title="地方台",长沙新闻
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000008000000047429/main.m3u8
+#EXTINF:-1 group-title="地方台",长沙政法
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000008000000047430/main.m3u8
+#EXTINF:-1 group-title="地方台",岳阳新闻
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000015000000071030/main.m3u8
+#EXTINF:-1 group-title="地方台",岳阳公共
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000015000000071035/main.m3u8
+#EXTINF:-1 group-title="地方台",常德新闻
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000014000000153736/main.m3u8
+#EXTINF:-1 group-title="地方台",张家界新闻
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000024000000270433/main.m3u8
+#EXTINF:-1 group-title="地方台",张家界公共
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000024000000270434/main.m3u8
+#EXTINF:-1 group-title="地方台",郴州新闻
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000031000000253555/main.m3u8
+#EXTINF:-1 group-title="地方台",怀化新闻
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000016000000287147/main.m3u8
+#EXTINF:-1 group-title="地方台",湘西新闻
+http://tvgslb.hn.chinamobile.com:8089/180000001001/00000001000000000016000000007222/main.m3u8
+#EXTINF:-1 group-title="地方台",湘西公共
+http://tvgslb.hn.chinamobile.com:8089/180000001002/00000001000000000016000000007221/main.m3u8
