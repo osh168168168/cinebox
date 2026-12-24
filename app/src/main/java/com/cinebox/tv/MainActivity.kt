@@ -96,6 +96,7 @@ class MainActivity : Activity() {
         }
 
         navLibrary.requestFocus()
+        maybeAutoRefresh()
         handleShareIntent(intent)
     }
 
@@ -264,6 +265,16 @@ class MainActivity : Activity() {
         rowRefreshAll.nextFocusLeftId = R.id.nav_settings
         TvFocus.attach(rowRefreshAll)
 
+        val rowAutoRefresh = findViewById<View>(R.id.row_auto_refresh)
+        val autoRefreshState = findViewById<TextView>(R.id.auto_refresh_state)
+        paint(autoRefreshState, settings.autoRefresh)
+        rowAutoRefresh.setOnClickListener {
+            settings.autoRefresh = !settings.autoRefresh
+            paint(autoRefreshState, settings.autoRefresh)
+        }
+        rowAutoRefresh.nextFocusLeftId = R.id.nav_settings
+        TvFocus.attach(rowAutoRefresh)
+
         val rowClear = findViewById<View>(R.id.row_clear_history)
         rowClear.setOnClickListener { confirmClearHistory() }
         rowClear.nextFocusLeftId = R.id.nav_settings
@@ -370,13 +381,13 @@ class MainActivity : Activity() {
         load(source, force = false)
     }
 
-    private fun refreshAllSources() {
+    private fun refreshAllSources(silent: Boolean = false) {
         val sources = sourceStore.all()
         if (sources.isEmpty()) {
-            toast("还没有订阅源，先添加一个")
+            if (!silent) toast("还没有订阅源，先添加一个")
             return
         }
-        toast("正在刷新 ${sources.size} 个源…")
+        if (!silent) toast("正在刷新 ${sources.size} 个源…")
         sources.forEach { source ->
             PlaylistRepository.load(this, source, forceRefresh = true) { result ->
                 if (!isFinishing && !isDestroyed) {
@@ -396,6 +407,22 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    /**
+     * 每天自动更新一次订阅清单：
+     * 每次打开 App 检查一次，距上次自动刷新满 24 小时就静默重拉所有源。
+     * 这样云端每晚巡检更新的清单，第二天打开就能自动拿到，不用手动点刷新。
+     */
+    private fun maybeAutoRefresh() {
+        if (!settings.autoRefresh) return
+        if (sourceStore.all().isEmpty()) return
+        val now = System.currentTimeMillis()
+        val last = settings.lastAutoRefresh
+        if (last > 0L && now - last < DAY_MS) return
+        settings.lastAutoRefresh = now
+        refreshAllSources(silent = true)
+        libraryStatus.text = "正在自动更新订阅清单…"
     }
 
     private fun openChannel(channel: Channel) {
@@ -517,5 +544,8 @@ class MainActivity : Activity() {
         private const val PAGE_SOURCES = 1
         private const val PAGE_SETTINGS = 2
         private const val GRID_COLUMNS = 5
+
+        /** 自动刷新订阅的间隔：1 天 */
+        private const val DAY_MS = 24L * 60L * 60L * 1000L
     }
 }

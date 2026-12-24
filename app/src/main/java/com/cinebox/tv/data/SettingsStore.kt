@@ -16,6 +16,16 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_HD, false)
         set(value) = prefs.edit().putBoolean(KEY_HD, value).apply()
 
+    /** 每天自动刷新一次订阅清单 */
+    var autoRefresh: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_REFRESH, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_REFRESH, value).apply()
+
+    /** 上次自动刷新的时间戳（毫秒） */
+    var lastAutoRefresh: Long
+        get() = prefs.getLong(KEY_LAST_AUTO_REFRESH, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_AUTO_REFRESH, value).apply()
+
     var lastSourceId: String?
         get() = prefs.getString(KEY_LAST_SOURCE, null)
         set(value) = prefs.edit().putString(KEY_LAST_SOURCE, value).apply()
@@ -25,5 +35,7 @@ class SettingsStore(context: Context) {
         private const val KEY_RESUME = "auto_resume"
         private const val KEY_HD = "hd_only"
         private const val KEY_LAST_SOURCE = "last_source"
+        private const val KEY_AUTO_REFRESH = "auto_refresh"
+        private const val KEY_LAST_AUTO_REFRESH = "last_auto_refresh"
     }
 }

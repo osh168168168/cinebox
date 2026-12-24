@@ -43,4 +43,6 @@
     <string name="settings_repo">源码仓库</string>
     <string name="settings_repo_value">github.com/osh168168168/cinebox</string>
     <string name="settings_version">版本</string>
+    <string name="settings_auto_refresh">每天自动刷新订阅</string>
+    <string name="settings_auto_refresh_desc">打开影匣时，距上次更新满 1 天就自动重新下载订阅清单</string>
 </resources>
