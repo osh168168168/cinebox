@@ -25,14 +25,23 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # 不用第三方 setup action：直接官方发行版，避免 Node runtime 兼容问题
+      - name: Install Gradle 7.6
+        run: |
+          set -eux
+          curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-7.6-bin.zip
+          unzip -q /tmp/gradle.zip -d "$HOME/gradle-dist"
+          echo "$HOME/gradle-dist/gradle-7.6/bin" >> "$GITHUB_PATH"
 
-      - name: Set up Gradle 7.6
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '7.6'
-          cache-read-only: false
+      - name: Show toolchain
+        run: |
+          set -eux
+          java -version
+          gradle -v
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset}"
+          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
+          ls "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/platforms" || true
+          ls "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/build-tools" || true
 
       - name: Unit tests
         run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
