@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android TV Launcher 横幅（320x180dp 比例） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="#0E1016"
+        android:pathData="M0,0h320v180h-320z" />
+    <path
+        android:fillColor="#1B2030"
+        android:pathData="M0,0h120v180h-120z" />
+    <!-- 电视外框 -->
+    <path
+        android:fillColor="#FFC14D"
+        android:pathData="M22,50h96a6,6 0,0 1,6 6v56a6,6 0,0 1,-6 6h-96a6,6 0,0 1,-6 -6v-56a6,6 0,0 1,6 -6z" />
+    <path
+        android:fillColor="#0C0F16"
+        android:pathData="M26,56h88v50h-88z" />
+    <path
+        android:fillColor="#FFC14D"
+        android:pathData="M58,68l18,13l-18,13z" />
+    <!-- 底座 -->
+    <path
+        android:fillColor="#FFC14D"
+        android:pathData="M56,120h40v5h-40z" />
+    <path
+        android:fillColor="#FFC14D"
+        android:fillAlpha="0.75"
+        android:pathData="M40,128h72v5h-72z" />
+    <!-- 文字占位条 -->
+    <path
+        android:fillColor="#FFC14D"
+        android:pathData="M156,74h132v14h-132z" />
+    <path
+        android:fillColor="#F2F4F8"
+        android:fillAlpha="0.85"
+        android:pathData="M156,96h96v8h-96z" />
+    <path
+        android:fillColor="#9AA3B2"
+        android:pathData="M156,110h118v7h-118z" />
+</vector>
