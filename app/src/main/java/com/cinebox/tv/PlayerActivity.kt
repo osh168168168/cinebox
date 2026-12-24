@@ -50,9 +50,10 @@ class PlayerActivity : Activity() {
     private var aspectMode = 0
     private var pendingResumeMs = 0L
     private var url = ""
+    private var retryCount = 0
     private var title = ""
 
-    private val hideRunnable = Runnable { if (!seekBar.hasFocus()) hideControls() }
+    private val hideRunnable = Runnable { if (seekBar.hasFocus().not()) hideControls() }
 
     private val progressTicker = object : Runnable {
         override fun run() {
@@ -113,6 +114,7 @@ class PlayerActivity : Activity() {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 when (playbackState) {
                     Player.STATE_READY -> {
+                        errorView.visibility = View.GONE
                         applyPendingResume()
                         updateProgressUi()
                     }
@@ -129,11 +131,29 @@ class PlayerActivity : Activity() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                val ioProblem = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
+                    error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+                    error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+                if (ioProblem && retryCount < 1) {
+                    retryCount++
+                    errorView.visibility = View.VISIBLE
+                    errorView.text = "连接不稳定，正在重试…"
+                    handler.postDelayed({
+                        if (!isFinishing && !isDestroyed) {
+                            errorView.visibility = View.GONE
+                            player.setMediaItem(MediaItem.fromUri(url))
+                            player.prepare()
+                            player.playWhenReady = true
+                        }
+                    }, 2500)
+                    return
+                }
                 errorView.visibility = View.VISIBLE
                 errorView.text = buildString {
                     append("播放失败\n")
                     append(error.errorCodeName)
-                    append("\n\n可能是片源失效、需要登录，或者网络不通。")
+                    append("\n\n这类公开直播源经常改地址或只对某些地区开放，换个台试试；\n如果经常失败，说明该源已经失效。\n\n地址：")
+                    append(url)
                 }
                 showControls(autoHide = false)
             }
@@ -423,12 +443,13 @@ class PlayerActivity : Activity() {
         private const val EXTRA_URL = "extra_url"
         private const val EXTRA_TITLE = "extra_title"
         private const val SEEK_STEP_MS = 10_000L
-        private const val UA = "CineBox/1.0 (Android TV; open source)"
+        private const val UA =
+            "Mozilla/5.0 (Linux; Android 9; SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
 
         fun start(context: Context, channel: Channel) {
             val intent = Intent(context, PlayerActivity::class.java).apply {
                 putExtra(EXTRA_URL, channel.url)
-                putExtra(EXTRA_TITLE, channel.name)
+                putExtra(EXTRA_TITLE, com.cinebox.tv.data.ChannelNames.display(channel.name))
             }
             context.startActivity(intent)
         }
