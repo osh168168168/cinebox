@@ -102,25 +102,40 @@
                     android:maxLines="1"
                     android:textColor="@color/text_secondary"
                     android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/btn_hd_filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_button"
+                    android:gravity="center"
+                    android:minWidth="112dp"
+                    android:paddingLeft="16dp"
+                    android:paddingRight="16dp"
+                    android:text="@string/filter_all"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp" />
             </LinearLayout>
 
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_marginTop="16dp"
-                android:layout_weight="1">
+                android:layout_weight="1"
+                android:clipChildren="false">
 
                 <GridView
                     android:id="@+id/grid_channels"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
+                    android:clipChildren="false"
                     android:clipToPadding="false"
-                    android:horizontalSpacing="14dp"
-                    android:numColumns="4"
+                    android:horizontalSpacing="16dp"
+                    android:numColumns="5"
                     android:paddingBottom="16dp"
                     android:scrollbars="none"
                     android:stretchMode="columnWidth"
-                    android:verticalSpacing="14dp" />
+                    android:verticalSpacing="20dp" />
 
                 <LinearLayout
                     android:id="@+id/empty_state"
@@ -250,8 +265,8 @@
                     android:background="@drawable/bg_card"
                     android:clickable="true"
                     android:focusable="true"
-                    android:orientation="horizontal"
                     android:gravity="center_vertical"
+                    android:orientation="horizontal"
                     android:padding="20dp">
 
                     <LinearLayout

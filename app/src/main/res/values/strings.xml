@@ -26,4 +26,7 @@
     <string name="settings_about_desc">CineBox 是一个开源的空壳播放器：不内置、不提供任何影视内容，只播放你自己添加的合法片源。</string>
 
     <string name="player_error">播放失败，请检查网络或片源地址</string>
+
+    <string name="filter_all">全部频道</string>
+    <string name="filter_hd">只看高清</string>
 </resources>
