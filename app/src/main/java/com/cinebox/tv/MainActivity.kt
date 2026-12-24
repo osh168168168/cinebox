@@ -15,6 +15,7 @@ import android.widget.Toast
 import com.cinebox.tv.data.Channel
 import com.cinebox.tv.data.HistoryStore
 import com.cinebox.tv.data.PlaylistRepository
+import com.cinebox.tv.data.Quality
 import com.cinebox.tv.data.SettingsStore
 import com.cinebox.tv.data.Source
 import com.cinebox.tv.data.SourceStore
@@ -40,6 +41,7 @@ class MainActivity : Activity() {
     private lateinit var emptyState: View
     private lateinit var emptyDesc: TextView
     private lateinit var libraryStatus: TextView
+    private lateinit var btnHdFilter: TextView
     private lateinit var listSources: ListView
     private lateinit var sourcesEmpty: View
 
@@ -49,6 +51,7 @@ class MainActivity : Activity() {
     private var currentPage = PAGE_LIBRARY
     private var currentSource: Source? = null
     private var channels: List<Channel> = emptyList()
+    private var onlyHd = false
     private val counts = HashMap<String, Int>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -120,6 +123,7 @@ class MainActivity : Activity() {
         emptyState = findViewById(R.id.empty_state)
         emptyDesc = findViewById(R.id.empty_desc)
         libraryStatus = findViewById(R.id.library_status)
+        btnHdFilter = findViewById(R.id.btn_hd_filter)
         listSources = findViewById(R.id.list_sources)
         sourcesEmpty = findViewById(R.id.sources_empty)
     }
@@ -137,6 +141,50 @@ class MainActivity : Activity() {
         grid.nextFocusLeftId = R.id.nav_library
         grid.setOnItemClickListener { _, _, position, _ ->
             openChannel(channelAdapter.getItem(position))
+        }
+
+        // 海报尺寸按实际列宽算，高取 3:2；卡片比例对了图才不会被拉变形
+        grid.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
+            val width = right - left
+            if (width <= 0) return@addOnLayoutChangeListener
+            val usable = width - grid.paddingLeft - grid.paddingRight -
+                grid.horizontalSpacing * (GRID_COLUMNS - 1)
+            if (usable <= 0) return@addOnLayoutChangeListener
+            val colW = usable / GRID_COLUMNS
+            if (grid.columnWidth != colW) grid.columnWidth = colW
+            channelAdapter.setCardSize(colW, colW * 3 / 2)
+        }
+
+        btnHdFilter.setOnClickListener {
+            onlyHd = !onlyHd
+            renderHdFilter()
+            renderChannels()
+            if (grid.count > 0) grid.requestFocus() else btnHdFilter.requestFocus()
+        }
+        btnHdFilter.nextFocusLeftId = R.id.nav_library
+        TvFocus.attach(btnHdFilter)
+        renderHdFilter()
+    }
+
+    private fun renderHdFilter() {
+        btnHdFilter.text = getString(if (onlyHd) R.string.filter_hd else R.string.filter_all)
+        btnHdFilter.setTextColor(
+            resources.getColor(if (onlyHd) R.color.accent else R.color.text_primary)
+        )
+    }
+
+    /** 媒体库统一出口：所有改动都走这里，过滤与空状态只维护一份逻辑 */
+    private fun renderChannels() {
+        val list = if (onlyHd) channels.filter { Quality.isHd(it) } else channels
+        channelAdapter.submit(list)
+
+        emptyState.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+        if (list.isEmpty()) {
+            emptyDesc.text = when {
+                channels.isEmpty() -> getString(R.string.empty_library_desc)
+                onlyHd -> "这个源里没有标注高清的频道，关掉「只看高清」可以看全部 ${channels.size} 个"
+                else -> getString(R.string.empty_library_desc)
+            }
         }
     }
 
@@ -232,7 +280,6 @@ class MainActivity : Activity() {
     ) {
         currentSource = source
         channels = result.channels
-        channelAdapter.submit(channels)
         counts[source.id] = result.channels.size
         settings.lastSourceId = source.id
 
@@ -245,16 +292,12 @@ class MainActivity : Activity() {
             if (result.error != null) append("  ·  ").append(result.error)
         }
 
-        if (result.channels.isEmpty()) {
-            emptyState.visibility = View.VISIBLE
-            emptyDesc.text = if (result.error != null) {
-                "加载失败：${result.error}\n可以到「订阅源」按「刷新」重试"
-            } else {
-                getString(R.string.empty_library_desc)
-            }
-        } else {
-            emptyState.visibility = View.GONE
-            if (takeFocus && currentPage == PAGE_LIBRARY) grid.requestFocus()
+        if (result.channels.isEmpty() && result.error != null) {
+            emptyDesc.text = "加载失败：${result.error}\n可以到「订阅源」按「刷新」重试"
+        }
+        renderChannels()
+        if (result.channels.isNotEmpty() && takeFocus && currentPage == PAGE_LIBRARY) {
+            grid.requestFocus()
         }
         refreshSourcesPage()
     }
@@ -278,11 +321,11 @@ class MainActivity : Activity() {
         val cached = PlaylistRepository.cached(source.id)
         if (cached != null) {
             channels = cached
-            channelAdapter.submit(channels)
             libraryStatus.text = "${source.name} · ${cached.size} 个条目 · 本地缓存"
-            emptyState.visibility = if (cached.isEmpty()) View.VISIBLE else View.GONE
+            renderChannels()
         } else {
-            channelAdapter.submit(emptyList())
+            channels = emptyList()
+            renderChannels()
         }
         showPage(PAGE_LIBRARY, takeFocus = true)
         load(source, force = false)
@@ -301,7 +344,7 @@ class MainActivity : Activity() {
                     counts[source.id] = result.channels.size
                     if (source.id == currentSource?.id) {
                         channels = result.channels
-                        channelAdapter.submit(channels)
+                        renderChannels()
                         libraryStatus.text = buildString {
                             append(source.name)
                             append(" · ")
@@ -309,8 +352,6 @@ class MainActivity : Activity() {
                             append(" 个条目")
                             if (result.error != null) append("  ·  ").append(result.error)
                         }
-                        emptyState.visibility =
-                            if (result.channels.isEmpty()) View.VISIBLE else View.GONE
                     }
                     refreshSourcesPage()
                 }
@@ -379,11 +420,10 @@ class MainActivity : Activity() {
                     currentSource = sourceStore.all().firstOrNull()
                     settings.lastSourceId = currentSource?.id
                     channels = emptyList()
-                    channelAdapter.submit(channels)
+                    renderChannels()
                     val next = currentSource
                     if (next == null) {
                         libraryStatus.text = ""
-                        emptyState.visibility = View.VISIBLE
                         emptyDesc.text = getString(R.string.empty_library_desc)
                     } else {
                         load(next, force = false)
@@ -437,5 +477,6 @@ class MainActivity : Activity() {
         private const val PAGE_LIBRARY = 0
         private const val PAGE_SOURCES = 1
         private const val PAGE_SETTINGS = 2
+        private const val GRID_COLUMNS = 5
     }
 }
