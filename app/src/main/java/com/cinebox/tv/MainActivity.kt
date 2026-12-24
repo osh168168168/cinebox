@@ -8,10 +8,11 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
 import android.widget.EditText
-import android.widget.GridView
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.cinebox.tv.data.Channel
 import com.cinebox.tv.data.HistoryStore
 import com.cinebox.tv.data.PlaylistRepository
@@ -19,7 +20,7 @@ import com.cinebox.tv.data.Quality
 import com.cinebox.tv.data.SettingsStore
 import com.cinebox.tv.data.Source
 import com.cinebox.tv.data.SourceStore
-import com.cinebox.tv.ui.ChannelAdapter
+import com.cinebox.tv.ui.LibraryAdapter
 import com.cinebox.tv.ui.SourceAdapter
 import com.cinebox.tv.ui.TvFocus
 
@@ -37,7 +38,7 @@ class MainActivity : Activity() {
     private lateinit var navSources: TextView
     private lateinit var navSettings: TextView
 
-    private lateinit var grid: GridView
+    private lateinit var grid: RecyclerView
     private lateinit var emptyState: View
     private lateinit var emptyDesc: TextView
     private lateinit var libraryStatus: TextView
@@ -45,7 +46,7 @@ class MainActivity : Activity() {
     private lateinit var listSources: ListView
     private lateinit var sourcesEmpty: View
 
-    private lateinit var channelAdapter: ChannelAdapter
+    private lateinit var channelAdapter: LibraryAdapter
     private lateinit var sourceAdapter: SourceAdapter
 
     private var currentPage = PAGE_LIBRARY
@@ -136,30 +137,45 @@ class MainActivity : Activity() {
     }
 
     private fun setupGrid() {
-        channelAdapter = ChannelAdapter { channel -> openChannel(channel) }
-        grid.adapter = channelAdapter
-        grid.nextFocusLeftId = R.id.nav_library
-        grid.setOnItemClickListener { _, _, position, _ ->
-            openChannel(channelAdapter.getItem(position))
+        channelAdapter = LibraryAdapter { channel -> openChannel(channel) }
+
+        val layoutManager = GridLayoutManager(this, GRID_COLUMNS).apply {
+            spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                override fun getSpanSize(position: Int): Int =
+                    if (channelAdapter.getItemViewType(position) == LibraryAdapter.TYPE_HEADER)
+                        GRID_COLUMNS else 1
+            }
         }
+        grid.layoutManager = layoutManager
+        grid.adapter = channelAdapter
+        grid.itemAnimator = null
+        grid.setHasFixedSize(false)
+        grid.addItemDecoration(
+            LibraryAdapter.Spacing(
+                GRID_COLUMNS,
+                (16 * resources.displayMetrics.density).toInt(),
+                (10 * resources.displayMetrics.density).toInt()
+            )
+        )
+        grid.nextFocusLeftId = R.id.nav_library
 
         // 海报尺寸按实际列宽算，高取 3:2；卡片比例对了图才不会被拉变形
         grid.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
             val width = right - left
             if (width <= 0) return@addOnLayoutChangeListener
+            val spacing = (16 * resources.displayMetrics.density).toInt()
             val usable = width - grid.paddingLeft - grid.paddingRight -
-                grid.horizontalSpacing * (GRID_COLUMNS - 1)
+                spacing * (GRID_COLUMNS - 1)
             if (usable <= 0) return@addOnLayoutChangeListener
             val colW = usable / GRID_COLUMNS
-            if (grid.columnWidth != colW) grid.columnWidth = colW
-            channelAdapter.setCardSize(colW, colW * 3 / 2)
+            channelAdapter.setCardHeight(colW * 3 / 2)
         }
 
         btnHdFilter.setOnClickListener {
             onlyHd = !onlyHd
             renderHdFilter()
             renderChannels()
-            if (grid.count > 0) grid.requestFocus() else btnHdFilter.requestFocus()
+            if (channelAdapter.itemCount > 0) grid.requestFocus() else btnHdFilter.requestFocus()
         }
         btnHdFilter.nextFocusLeftId = R.id.nav_library
         TvFocus.attach(btnHdFilter)
@@ -253,7 +269,7 @@ class MainActivity : Activity() {
         if (!takeFocus) return
         when (page) {
             PAGE_LIBRARY ->
-                if (grid.count > 0) grid.requestFocus() else navLibrary.requestFocus()
+                if (channelAdapter.itemCount > 0) grid.requestFocus() else navLibrary.requestFocus()
             PAGE_SOURCES ->
                 if (listSources.count > 0) listSources.requestFocus()
                 else findViewById<View>(R.id.btn_add).requestFocus()
