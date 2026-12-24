@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">影匣</string>
+    <string name="app_name">影匣TV</string>
     <string name="nav_library">媒体库</string>
     <string name="nav_sources">订阅源</string>
     <string name="nav_settings">设置</string>
