@@ -8,6 +8,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
@@ -97,6 +98,7 @@ class MainActivity : Activity() {
 
         navLibrary.requestFocus()
         maybeAutoRefresh()
+        autoUpdateOnLaunch()
         handleShareIntent(intent)
     }
 
@@ -218,6 +220,11 @@ class MainActivity : Activity() {
             TvFocus.attach(this)
             nextFocusLeftId = R.id.nav_sources
         }
+        findViewById<View>(R.id.btn_scan).apply {
+            setOnClickListener { showScanDialog() }
+            TvFocus.attach(this)
+            nextFocusLeftId = R.id.nav_sources
+        }
         findViewById<View>(R.id.btn_refresh).apply {
             setOnClickListener { refreshAllSources() }
             TvFocus.attach(this)
@@ -279,6 +286,16 @@ class MainActivity : Activity() {
         rowClear.setOnClickListener { confirmClearHistory() }
         rowClear.nextFocusLeftId = R.id.nav_settings
         TvFocus.attach(rowClear)
+
+        val rowUpdate = findViewById<View>(R.id.row_update)
+        val updateState = findViewById<TextView>(R.id.update_state)
+        updateState.text = "v" + UpdateChecker.currentName(this)
+        rowUpdate.nextFocusLeftId = R.id.nav_settings
+        TvFocus.attach(rowUpdate)
+        rowUpdate.setOnClickListener {
+            updateState.text = "检查中…"
+            checkUpdate(manual = true) { text -> updateState.text = text }
+        }
 
         findViewById<TextView>(R.id.about_version).text = buildString {
             append("v")
@@ -437,6 +454,111 @@ class MainActivity : Activity() {
         PlayerActivity.start(this, channel)
     }
 
+    // ---------------- 手机扫码添加 ----------------
+
+    /** 手机扫码添加：电视起局域网配置页，展示二维码，手机提交后自动入库。 */
+    private fun showScanDialog() {
+        val ip = LanImportServer.localIp()
+        if (ip == null) {
+            toast("电视还没连上网，先连上 WiFi 或网线再试")
+            return
+        }
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_scan_add, null)
+        val qr = view.findViewById<ImageView>(R.id.scan_qr)
+        val addr = view.findViewById<TextView>(R.id.scan_addr)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.scan_title)
+            .setView(view)
+            .setNegativeButton(R.string.action_cancel, null)
+            .create()
+
+        var server: LanImportServer? = null
+        server = LanImportServer { url ->
+            runOnUiThread {
+                if (sourceStore.containsUrl(url)) {
+                    toast("这个源已经添加过了")
+                } else {
+                    val source = sourceStore.add("", url)
+                    refreshSourcesPage()
+                    selectSource(source)
+                    toast("已从手机添加：「${source.name}」")
+                }
+                try {
+                    dialog.dismiss()
+                } catch (ignore: Throwable) {
+                }
+            }
+        }
+        if (!server.start()) {
+            toast("端口被占用了，稍后重试或直接用遥控器输入")
+            return
+        }
+        val page = "http://$ip:${server.port}"
+        addr.text = page
+        QrUtil.make(page, 720)?.let { qr.setImageBitmap(it) }
+
+        dialog.setOnDismissListener {
+            server.stop()
+        }
+        dialog.show()
+    }
+
+    // ---------------- 版本更新 ----------------
+
+    /** 打开电视就自动检查：有新版本则后台下载并调起安装器 */
+    private fun autoUpdateOnLaunch() {
+        findViewById<View>(R.id.page_library).postDelayed({
+            UpdateChecker.fetch { info ->
+                if (info == null) return@fetch
+                if (info.versionCode <= UpdateChecker.currentCode(this)) return@fetch
+                runOnUiThread { startDownload(info) }
+            }
+        }, 2500)
+    }
+
+    private fun startDownload(info: UpdateChecker.Info) {
+        toast("发现新版本 v${info.versionName}，正在后台下载…")
+        UpdateChecker.download(
+            this,
+            info,
+            { p ->
+                if (p == 50) runOnUiThread { toast("更新下载中…50%") }
+            }
+        ) { file ->
+            runOnUiThread {
+                if (file == null) {
+                    toast("更新下载失败，稍后可在设置里重试")
+                    return@runOnUiThread
+                }
+                try {
+                    UpdateChecker.install(this, file)
+                    toast("下载完成，按一下「安装」就更新好了")
+                } catch (e: Exception) {
+                    toast("系统没让调起安装器，请检查「安装未知应用」权限")
+                }
+            }
+        }
+    }
+
+    /** 手动检查：有新版本直接下载安装，没有则回显"已是最新" */
+    private fun checkUpdate(manual: Boolean, state: (String) -> Unit) {
+        UpdateChecker.fetch { info ->
+            runOnUiThread {
+                if (info == null) {
+                    state(if (manual) "检查失败，稍后再试" else "v" + UpdateChecker.currentName(this))
+                    return@runOnUiThread
+                }
+                if (info.versionCode > UpdateChecker.currentCode(this)) {
+                    state("发现 v${info.versionName}")
+                    startDownload(info)
+                } else {
+                    state("已是最新")
+                }
+            }
+        }
+    }
+
     // ---------------- 添加 / 删除源 ----------------
 
     private fun showAddSourceDialog(prefillUrl: String?) {
@@ -505,7 +627,7 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("清除播放记录")
             .setMessage("会删掉所有续播进度，播放内容和订阅源不受影响。")
-            .setPositiveButton("清除") { _, _ ->
+            .setPositiveButton("清除") {
                 historyStore.clear()
                 toast("播放记录已清除")
             }
