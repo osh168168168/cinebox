@@ -17,21 +17,52 @@
         android:textSize="16sp"
         android:textStyle="bold" />
 
+    <!-- 三行沿用已在真机正常出中文的频道选单行写法：纯 TextView、内联字号/颜色，不套用自定义样式，避免字形渲染异常 -->
     <TextView
         android:id="@+id/quick_nav_library"
-        style="@style/NavButton"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginBottom="12dp"
         android:background="@drawable/bg_menu_row"
-        android:text="@string/nav_library" />
+        android:clickable="true"
+        android:ellipsize="end"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="12dp"
+        android:singleLine="true"
+        android:textColor="@color/text_primary"
+        android:textSize="16sp" />
 
     <TextView
         android:id="@+id/quick_nav_sources"
-        style="@style/NavButton"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginBottom="12dp"
         android:background="@drawable/bg_menu_row"
-        android:text="@string/nav_sources" />
+        android:clickable="true"
+        android:ellipsize="end"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="12dp"
+        android:singleLine="true"
+        android:textColor="@color/text_primary"
+        android:textSize="16sp" />
 
     <TextView
         android:id="@+id/quick_nav_settings"
-        style="@style/NavButton"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginBottom="12dp"
         android:background="@drawable/bg_menu_row"
-        android:text="@string/nav_settings" />
+        android:clickable="true"
+        android:ellipsize="end"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="12dp"
+        android:singleLine="true"
+        android:textColor="@color/text_primary"
+        android:textSize="16sp" />
 </LinearLayout>
