@@ -1,6 +1,6 @@
 {
-  "versionCode": 33,
-  "versionName": "1.9.9",
-  "apk": "https://aka.doubaocdn.com/s/HwUOJx2Q1c",
-  "notes": "1.9.9：主页快捷面板不再使用 Dialog/AlertDialog，改为播放器根布局内常驻 overlay（默认隐藏，按 MENU 或底部主页按钮显隐），与能正常显示中文的标题、错误提示同属一个 View 树，绕开对话框窗口导致的自定义 view 文字渲染异常。面板三项「媒体库/订阅源/设置」改用代码硬编码字面量（不查资源 id），显式白色文字、系统默认字体、16sp，并在视图可见后再次 setText；顶部保留诊断行（ABC 123 ｜ 媒体库），底部附一条复用频道选单行布局的对照行，便于真机区分字体/绑定/容器问题。少儿分组、behind live window 自动换源、半透明选单、12 分类、海南独立、开机进卫视等既有交互全部保留。本机创维/酷开 ROM 仍拉黑应用内 PackageInstaller，更新包下载后走文件管理器手动安装，不承诺系统自动装完。固定签名，单测 37 项全过。"
+  "versionCode": 37,
+  "versionName": "1.9.13",
+  "apk": "https://aka.doubaocdn.com/s/OG5p8uDGf6",
+  "notes": "1.9.13：主页快捷面板只保留「媒体库/订阅源/设置」三条。彻底移除 1.9.9 临时加入的顶部诊断行（ABC 123 ｜ 媒体库）与底部对照行（include 频道选单行、被误绑成第四个无效「设置」），对应布局 id、字段绑定与代码赋值一并删除；旧 Dialog 布局 dialog_quick_nav.xml 已不再使用，一并从编译资源移除。面板宽度由 240dp 收窄到 190dp，三条 48dp 紧凑行高，overlay 仍贴屏幕右上（end|top），留 24dp 边距；保留已真机验证的常驻 overlay 方案、代码硬编码中文字面量、显式纯白 #FFFFFFFF、Typeface.DEFAULT、16sp。少儿独立分组、behind live window 自动换源、半透明分类+频道选单、MENU/主页按钮呼出、12 分类、海南独立、开机进卫视等既有交互全部未动。本机创维/酷开 ROM 仍拉黑应用内 PackageInstaller，更新包下载后走文件管理器手动安装，不承诺系统自动装完。固定签名，单测 37 项全过；已解包实际交付 APK 核验：仅三条导航、无诊断/对照行、无 include、面板宽 190dp。"
 }
