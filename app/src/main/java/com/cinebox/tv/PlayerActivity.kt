@@ -1,9 +1,10 @@
 package com.cinebox.tv
 
 import android.app.Activity
-import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Context
 import android.content.Intent
+import android.graphics.Paint
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -12,9 +13,11 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import android.util.TypedValue
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -30,7 +33,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.cinebox.tv.data.Channel
 import com.cinebox.tv.data.ChannelNames
 import com.cinebox.tv.data.HistoryStore
-import com.cinebox.tv.data.Quality
+import com.cinebox.tv.data.MaintainService
+import com.cinebox.tv.data.PlaybackGuard
 import com.cinebox.tv.data.SettingsStore
 import com.cinebox.tv.ui.TvFocus
 
@@ -67,8 +71,17 @@ class PlayerActivity : Activity() {
     private val playlist = ArrayList<Channel>()
     private var currentIndex = 0
 
-    private var menuDialog: AlertDialog? = null
-    private var menuAdapter: MenuAdapter? = null
+    private var menuDialog: Dialog? = null
+    private var channelAdapter: ChannelAdapter? = null
+    private var menuSections: List<Pair<String, List<Channel>>> = emptyList()
+    /** 再次呼出时记住上次所在分类，不回到顶部或央视 */
+    private var menuSection: String? = null
+    private var menuRail: LinearLayout? = null
+    private var menuList: RecyclerView? = null
+    private var sectionLabels = mutableListOf<TextView>()
+
+    /** 播放中呼出的主页快捷面板：直达 媒体库 / 订阅源 / 设置，不必先退回桌面 */
+    private var navDialog: Dialog? = null
 
     private val hideRunnable = Runnable { if (seekBar.hasFocus().not()) hideControls() }
 
@@ -157,6 +170,10 @@ class PlayerActivity : Activity() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 updatePlayButton()
+                if (isPlaying) {
+                    // 能正常播放就清掉失败计数，解除「暂不可用」
+                    MaintainService.reportChannelOk(this@PlayerActivity, title, url)
+                }
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -192,7 +209,24 @@ class PlayerActivity : Activity() {
                     }, 1500)
                     return
                 }
-                // 这个台的所有备用源都失败：提示但不阻塞，仍可从菜单/下一个台选别的台
+                // 这个台的所有备用源都失败：先记账，再看自动维护池里有没有新地址可切
+                MaintainService.reportChannelFailure(this@PlayerActivity, title, urls)
+                val alt = MaintainService.alternateFor(this@PlayerActivity, title, urls)
+                if (alt != null) {
+                    urls.add(alt)
+                    urlIndex = urls.size - 1
+                    url = alt
+                    errorView.visibility = View.VISIBLE
+                    errorView.text = "地址都失效了，已自动换用自动维护补充的新地址，正在重试…"
+                    showControls(autoHide = false)
+                    handler.postDelayed({
+                        if (!isFinishing && !isDestroyed) {
+                            playCurrent()
+                            showControls()
+                        }
+                    }, 1500)
+                    return
+                }
                 errorView.visibility = View.VISIBLE
                 errorView.text = buildString {
                     append("播放失败\n")
@@ -204,7 +238,7 @@ class PlayerActivity : Activity() {
                     } else {
                         append("\n\n这类公开直播源经常改地址或只对某些地区开放，换个台试试；\n如果经常失败，说明该源已经失效。")
                     }
-                    append("\n\n可从「频道列表」换一个台，或按「下一个台」继续切。")
+                    append("\n\n已记为「暂不可用」，等自动维护探测到可用地址会自动恢复。")
                 }
                 showControls(autoHide = false)
             }
@@ -217,8 +251,14 @@ class PlayerActivity : Activity() {
         handler.post(progressTicker)
     }
 
+    override fun onResume() {
+        super.onResume()
+        PlaybackGuard.playing = true
+    }
+
     override fun onStop() {
         super.onStop()
+        PlaybackGuard.playing = false
         saveProgress()
     }
 
@@ -226,6 +266,7 @@ class PlayerActivity : Activity() {
         super.onDestroy()
         handler.removeCallbacksAndMessages(null)
         menuDialog?.dismiss()
+        navDialog?.dismiss()
         if (::player.isInitialized) player.release()
     }
 
@@ -252,33 +293,223 @@ class PlayerActivity : Activity() {
 
     private fun nextChannel() = switchTo(currentIndex + 1)
 
+    private fun prevChannel() = switchTo(currentIndex - 1)
+
     private fun openChannelMenu() {
+        navDialog?.dismiss()
         if (playlist.isEmpty()) {
             toast("清单为空")
             return
         }
+        // 分组：收藏（最近播放里仍在清单中的台）按历史顺序排第一，其余按固定分组顺序
+        val fav = historyStore.recent(30).mapNotNull { rec ->
+            playlist.firstOrNull { it.url == rec.url }
+        }
+        val grouped = LinkedHashMap<String, List<Channel>>()
+        if (fav.isNotEmpty()) grouped[ChannelNames.SEC_FAV] = fav
+        playlist.groupBy { ChannelNames.section(it) }
+            .entries.sortedBy { ChannelNames.sectionRank(it.key) }
+            .forEach { (k, v) -> grouped[k] = v }
+        menuSections = grouped.toList()
+
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_channel_menu, null)
+        val rail = view.findViewById<LinearLayout>(R.id.menu_sections)
         val list = view.findViewById<RecyclerView>(R.id.menu_list)
+        menuRail = rail
+        menuList = list
         list.layoutManager = LinearLayoutManager(this)
-        menuAdapter = MenuAdapter(playlist, currentIndex) { idx ->
+
+        // 当前台所在分类作为默认；再次呼出时沿用上次记下的分类
+        val currentSection = menuSection
+            ?: ChannelNames.section(playlist[currentIndex])
+        val startSection = if (menuSections.any { it.first == currentSection }) currentSection
+            else menuSections.first().first
+        menuSection = startSection
+
+        channelAdapter = ChannelAdapter(startSection, playlist, currentIndex) { idx ->
             switchTo(idx)
             menuDialog?.dismiss()
         }
-        list.adapter = menuAdapter
-        val startPos = menuAdapter?.rowPositionOf(currentIndex) ?: 0
+        list.adapter = channelAdapter
+        channelAdapter?.submit(startSection, menuChannels(startSection))
+        buildSectionBar()
+        sizeMenuPanels(startSection)
 
-        menuDialog = AlertDialog.Builder(this)
-            .setTitle(R.string.player_menu_title)
-            .setView(view)
-            .setOnDismissListener { menuDialog = null; menuAdapter = null }
-            .create()
-        menuDialog?.setOnShowListener {
-            list.post {
-                list.scrollToPosition(startPos)
-                list.findViewHolderForAdapterPosition(startPos)?.itemView?.requestFocus()
+        menuDialog = Dialog(this, R.style.Theme_CineBox_Dialog).apply {
+            setContentView(view)
+            setOnDismissListener {
+                menuDialog = null
+                channelAdapter = null
+                menuRail = null
+                menuList = null
+                sectionLabels.clear()
+            }
+            window?.apply {
+                setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+                decorView.setPadding(0, 0, 0, 0)
+                setGravity(android.view.Gravity.START or android.view.Gravity.TOP)
+                val lp = attributes
+                lp.x = 0
+                lp.y = 24
+                lp.width = WindowManager.LayoutParams.WRAP_CONTENT
+                lp.height = WindowManager.LayoutParams.WRAP_CONTENT
+                // 背后画面保持可见：只压很淡的一层暗，选单面板本身半透明
+                setDimAmount(0.15f)
+                attributes = lp
+            }
+            setOnShowListener {
+                // 焦点停在当前台所在行：分类选中当前组，频道列表滚到当前台
+                val startPos = channelAdapter?.rowPositionOf(currentIndex) ?: 0
+                list.post {
+                    sizeMenuPanels(startSection)
+                    list.scrollToPosition(startPos)
+                    list.findViewHolderForAdapterPosition(startPos)?.itemView?.requestFocus()
+                        ?: rail.post { sectionLabels.firstOrNull()?.requestFocus() }
+                }
             }
         }
         menuDialog?.show()
+    }
+
+    private fun menuChannels(section: String): List<Channel> =
+        menuSections.firstOrNull { it.first == section }?.second ?: emptyList()
+
+    /** 左侧分类栏：纯 LinearLayout + weight=1 均分面板高度，12 项从顶到底铺满 */
+    private fun buildSectionBar() {
+        val bar = menuRail ?: return
+        bar.removeAllViews()
+        sectionLabels.clear()
+        val inflater = LayoutInflater.from(this)
+        menuSections.forEach { (key, _) ->
+            val label = inflater.inflate(R.layout.item_menu_section, bar, false) as TextView
+            label.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+            label.text = key
+            label.setOnClickListener { switchMenuSection(key) }
+            label.onFocusChangeListener = View.OnFocusChangeListener { _, _ -> renderSectionStates() }
+            bar.addView(label)
+            sectionLabels.add(label)
+        }
+        renderSectionStates()
+    }
+
+    private fun renderSectionStates() {
+        menuSections.forEachIndexed { i, (key, _) ->
+            val label = sectionLabels.getOrNull(i) ?: return@forEachIndexed
+            val active = key == menuSection
+            when {
+                active -> {
+                    label.background = resources.getDrawable(R.drawable.bg_menu_section_selected)
+                    label.setTextColor(resources.getColor(R.color.text_on_accent))
+                }
+                label.isFocused -> {
+                    label.background = resources.getDrawable(R.drawable.bg_menu_section_focused)
+                    label.setTextColor(resources.getColor(R.color.accent_cyan))
+                }
+                else -> {
+                    label.background = resources.getDrawable(R.drawable.bg_section)
+                    label.setTextColor(resources.getColor(R.color.text_primary))
+                }
+            }
+        }
+    }
+
+    /** 按当前分组文字实测两栏宽度：右边缘贴频道名末尾，长名截断不加宽 */
+    private fun sizeMenuPanels(activeSection: String) {
+        val rail = menuRail ?: return
+        val list = menuList ?: return
+        val secPaint = Paint().apply { textSize = sp(16f) }
+        val numPaint = Paint().apply { textSize = sp(15f) }
+        val namePaint = Paint().apply { textSize = sp(16f) }
+        // 长名按 5 个汉字宽度封顶，超出部分省略，不把列撑宽
+        val nameCap = 5f * namePaint.textSize
+
+        var secW = 0
+        for ((key, _) in menuSections) secW = maxOf(secW, secPaint.measureText(key).toInt())
+        val railLp = rail.layoutParams
+        railLp.width = (secW + dp(16f)).coerceAtMost(dp(84f))
+        rail.layoutParams = railLp
+
+        var chanW = 0
+        menuChannels(activeSection).forEachIndexed { i, ch ->
+            val num = ChannelNames.channelNumber(activeSection, i).toString()
+            val name = ChannelNames.display(ch.name)
+            val nameW = namePaint.measureText(name).coerceAtMost(nameCap)
+            val row = dp(12f) + numPaint.measureText(num).toInt() + dp(6f) +
+                nameW.toInt() + dp(16f)
+            chanW = maxOf(chanW, row)
+        }
+        val listLp = list.layoutParams
+        listLp.width = chanW.coerceAtMost(dp(144f))
+        list.layoutParams = listLp
+    }
+
+    private fun dp(v: Float): Int =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
+
+    private fun sp(v: Float): Float =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, resources.displayMetrics)
+
+    private fun switchMenuSection(key: String) {
+        menuSection = key
+        renderSectionStates()
+        channelAdapter?.submit(key, menuChannels(key))
+        sizeMenuPanels(key)
+    }
+
+    // ---------------- 主页快捷面板 ----------------
+
+    /**
+     * 播放中呼出的主页面板：不用先退出播放，即可直达 媒体库 / 订阅源 / 设置。
+     * 选中条目后回到主界面对应页；频道列表选单与本面板互斥，不同时叠着。
+     */
+    private fun openQuickNav() {
+        menuDialog?.dismiss()
+        if (navDialog?.isShowing == true) return
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_quick_nav, null)
+
+        navDialog = Dialog(this, R.style.Theme_CineBox_Dialog).apply {
+            setContentView(view)
+            setOnDismissListener { navDialog = null }
+            window?.apply {
+                setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+                decorView.setPadding(0, 0, 0, 0)
+                setGravity(android.view.Gravity.END or android.view.Gravity.TOP)
+                val lp = attributes
+                lp.x = 24
+                lp.y = 24
+                lp.width = WindowManager.LayoutParams.WRAP_CONTENT
+                lp.height = WindowManager.LayoutParams.WRAP_CONTENT
+                setDimAmount(0.15f)
+                attributes = lp
+            }
+            setOnShowListener {
+                view.findViewById<TextView>(R.id.quick_nav_library)?.requestFocus()
+            }
+        }
+
+        val entries = listOf(
+            R.id.quick_nav_library to MainActivity.PAGE_LIBRARY,
+            R.id.quick_nav_sources to MainActivity.PAGE_SOURCES,
+            R.id.quick_nav_settings to MainActivity.PAGE_SETTINGS
+        )
+        entries.forEach { (id, page) ->
+            val row = view.findViewById<TextView>(id)
+            row.setOnClickListener { goToMain(page) }
+            TvFocus.attach(row)
+        }
+        navDialog?.show()
+    }
+
+    /** 回到主界面并直达指定页面：CLEAR_TOP 复用已有的主界面实例，不另起新栈 */
+    private fun goToMain(page: Int) {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra(MainActivity.EXTRA_TARGET_PAGE, page)
+        }
+        startActivity(intent)
+        finish()
     }
 
     // ---------------- 控件 ----------------
@@ -315,12 +546,20 @@ class PlayerActivity : Activity() {
             cycleAspect()
             showControls()
         }
+        findViewById<View>(R.id.btn_prev_channel).setOnClickListener {
+            prevChannel()
+            showControls()
+        }
         findViewById<View>(R.id.btn_next_channel).setOnClickListener {
             nextChannel()
             showControls()
         }
         findViewById<View>(R.id.btn_channel_list).setOnClickListener {
             openChannelMenu()
+            showControls()
+        }
+        findViewById<View>(R.id.btn_home).setOnClickListener {
+            openQuickNav()
             showControls()
         }
 
@@ -479,6 +718,14 @@ class PlayerActivity : Activity() {
             }
             return super.onKeyDown(keyCode, event)
         }
+        if (navDialog?.isShowing == true) {
+            // 主页面板打开时：返回键关闭面板，其余按键交给面板内条目处理
+            if (keyCode == KeyEvent.KEYCODE_BACK) {
+                navDialog?.dismiss()
+                return true
+            }
+            return super.onKeyDown(keyCode, event)
+        }
         if (!::player.isInitialized) return super.onKeyDown(keyCode, event)
         val focus = currentFocus
         val focusId = focus?.id ?: 0
@@ -544,6 +791,11 @@ class PlayerActivity : Activity() {
                 }
             }
 
+            KeyEvent.KEYCODE_MENU -> {
+                openQuickNav()
+                return true
+            }
+
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
                 togglePlay()
                 showControls()
@@ -569,95 +821,49 @@ class PlayerActivity : Activity() {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
-    /** 节目菜单列表：按分区分组，头部 + 频道行，当前台高亮 */
-    private class MenuAdapter(
-        private val channels: List<Channel>,
+    /** 右侧频道列表：严格按当前分组过滤，行内带分段频道号 */
+    private class ChannelAdapter(
+        private var section: String,
+        private val all: List<Channel>,
         private val current: Int,
         private val onClick: (Int) -> Unit
-    ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    ) : RecyclerView.Adapter<ChannelAdapter.Holder>() {
 
-        companion object {
-            const val TYPE_HEADER = 0
-            const val TYPE_CHANNEL = 1
-        }
+        private var rows: List<Channel> = emptyList()
 
-        private class Row(val section: String?, val channel: Channel?, val playlistIndex: Int)
-
-        private class HeaderHolder(view: View) : RecyclerView.ViewHolder(view) {
-            val title: TextView = view.findViewById(R.id.section_title)
-            val count: TextView = view.findViewById(R.id.section_count)
-        }
-
-        private class ChannelHolder(view: View) : RecyclerView.ViewHolder(view) {
-            val dot: View = view.findViewById(R.id.menu_current_dot)
+        class Holder(view: View) : RecyclerView.ViewHolder(view) {
+            val dot: View? = view.findViewById(R.id.menu_current_dot)
+            val number: TextView = view.findViewById(R.id.menu_channel_number)
             val name: TextView = view.findViewById(R.id.menu_channel_name)
-            val group: TextView = view.findViewById(R.id.menu_channel_group)
-            val badge: TextView = view.findViewById(R.id.menu_channel_badge)
         }
 
-        private val rows = ArrayList<Row>()
+        fun submit(key: String, channels: List<Channel>) {
+            section = key
+            rows = channels
+            notifyDataSetChanged()
+        }
 
-        init {
-            channels.groupBy { ChannelNames.section(it) }
-                .entries
-                .sortedBy { ChannelNames.sectionRank(it.key) }
-                .forEach { (section, items) ->
-                    rows.add(Row(section, null, -1))
-                    items.sortedWith(
-                        compareByDescending<Channel> { Quality.of(it).rank }
-                            .thenBy { ChannelNames.display(it.name) }
-                    ).forEach { ch ->
-                        val idx = channels.indexOf(ch)
-                        rows.add(Row(section, ch, idx))
-                    }
-                }
+        fun rowPositionOf(playlistIndex: Int): Int {
+            rows.forEachIndexed { i, ch ->
+                if (all.indexOfFirst { it.url == ch.url && it.name == ch.name } == playlistIndex) return i
+            }
+            return 0
         }
 
         override fun getItemCount(): Int = rows.size
 
-        /** 清单序号 -> 列表行号（含分区标题行） */
-        fun rowPositionOf(playlistIndex: Int): Int {
-            rows.forEachIndexed { i, r -> if (r.playlistIndex == playlistIndex) return i }
-            return 0
-        }
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder =
+            Holder(LayoutInflater.from(parent.context).inflate(R.layout.item_menu_channel, parent, false))
 
-        override fun getItemViewType(position: Int): Int =
-            if (rows[position].channel == null) TYPE_HEADER else TYPE_CHANNEL
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-            val inflater = LayoutInflater.from(parent.context)
-            return if (viewType == TYPE_HEADER) {
-                HeaderHolder(inflater.inflate(R.layout.item_section_header, parent, false))
-            } else {
-                ChannelHolder(inflater.inflate(R.layout.item_menu_channel, parent, false))
-            }
-        }
-
-        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-            val row = rows[position]
-            when (holder) {
-                is HeaderHolder -> {
-                    holder.title.text = row.section
-                    val count = rows.count { it.channel != null && it.section == row.section }
-                    holder.count.text = "$count 个频道"
-                }
-                is ChannelHolder -> {
-                    val ch = row.channel ?: return
-                    val isCurrent = row.playlistIndex == current
-                    holder.name.text = ChannelNames.display(ch.name)
-                    holder.group.text = ChannelNames.section(ch)
-                    val level = Quality.of(ch)
-                    if (level == Quality.Level.UNKNOWN) {
-                        holder.badge.visibility = View.GONE
-                    } else {
-                        holder.badge.visibility = View.VISIBLE
-                        holder.badge.text = level.label
-                    }
-                    holder.dot.visibility = if (isCurrent) View.VISIBLE else View.GONE
-                    holder.itemView.isSelected = isCurrent
-                    holder.itemView.setOnClickListener { onClick(row.playlistIndex) }
-                }
-            }
+        override fun onBindViewHolder(holder: Holder, position: Int) {
+            val ch = rows[position]
+            val playlistIndex = all.indexOfFirst { it.url == ch.url && it.name == ch.name }
+            val isCurrent = playlistIndex == current
+            holder.number.text = ChannelNames.channelNumber(section, position).toString()
+            holder.name.text = ChannelNames.display(ch.name)
+            holder.dot?.visibility = if (isCurrent) View.VISIBLE else View.GONE
+            holder.itemView.isSelected = isCurrent
+            holder.itemView.setOnClickListener { onClick(playlistIndex) }
         }
     }
 
