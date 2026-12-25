@@ -1,7 +1,1 @@
-{
-  "versionCode": 29,
-  "versionName": "1.9.5",
-  "apk": "https://aka.doubaocdn.com/s/K5pZtUYHrz",
-  "notes": "1.9.5：这台电视的系统在 IPackageInstaller.createSession 就把本包拉黑（SecurityException: found in black list），应用内自动安装走不通。本版改为「下载 + 交给系统或文件管理器安装」：安装会话异常全部捕获不再崩溃、不再弹旧错误窗；更新包下载到公共 Download 目录（内部存储/Download/CineBox-v1.9.5.apk）；下载完依次尝试系统安装界面，打不开就用大字提示路径，按提示用电视的文件管理进去点安装即可。设置页入口改名「下载更新包」。选单、分类、频道号、源维护均未改动。",
-  "md5": "bd47842cded58f74f467ce52af39ad2e"
-}
+{"versionCode":30,"versionName":"1.9.6","apk":"https://aka.doubaocdn.com/s/0c5NqMcStC","notes":"1.9.6：清掉 1.9.4 时代残留在本机的 crash-last.txt——版本号变化时启动阶段先清旧崩溃日志，不再被旧堆栈误弹「上次运行出错了」；保留 1.9.5 下载到公共 Download、逐级尝试拉起系统安装界面、失败给手动路径的全部行为；各级拉起失败都写 install-last.txt；补充 Android 11 包可见性声明以枚举本机安装器/文件管理器。不承诺自动弹出安装界面，本机优先走文件管理器手动安装。选单与分类未改动。","md5":"67210a00689ad489b00e3a0999aaee2b"}
