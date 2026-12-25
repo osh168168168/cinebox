@@ -26,9 +26,11 @@
     <string name="settings_about_desc">CineBox 是一个开源的空壳播放器：不内置、不提供任何影视内容，只播放你自己添加的合法片源。</string>
 
     <string name="player_error">播放失败，请检查网络或片源地址</string>
+    <string name="player_prev_channel">上一个台</string>
     <string name="player_next_channel">下一个台</string>
     <string name="player_channel_list">频道列表</string>
     <string name="player_menu_title">节目 / 频道</string>
+    <string name="player_home">主页</string>
 
     <string name="filter_all">全部频道</string>
     <string name="filter_hd">只看高清</string>
@@ -36,6 +38,11 @@
     <string name="settings_subtitle">播放习惯、数据与关于</string>
     <string name="settings_group_play">播放</string>
     <string name="settings_group_data">数据</string>
+    <string name="settings_group_maintain">源自动维护</string>
+    <string name="settings_maintain">源自动维护</string>
+    <string name="settings_maintain_desc">每天凌晨自动检测频道地址，失效的自动换备用、可用频道自动补进来</string>
+    <string name="settings_upstream">上游清单地址</string>
+    <string name="settings_upstream_desc">从这些 m3u 地址按频道名归并新频道，一行一个</string>
     <string name="settings_group_about">关于</string>
     <string name="settings_resume_desc2">打开频道时从上次看到的位置接着播</string>
     <string name="settings_hd">只看高清</string>

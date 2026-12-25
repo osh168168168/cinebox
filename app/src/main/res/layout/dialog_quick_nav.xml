@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="240dp"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_menu_panel"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginBottom="14dp"
+        android:text="@string/player_home"
+        android:textColor="@color/accent"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/quick_nav_library"
+        style="@style/NavButton"
+        android:background="@drawable/bg_menu_row"
+        android:text="@string/nav_library" />
+
+    <TextView
+        android:id="@+id/quick_nav_sources"
+        style="@style/NavButton"
+        android:background="@drawable/bg_menu_row"
+        android:text="@string/nav_sources" />
+
+    <TextView
+        android:id="@+id/quick_nav_settings"
+        style="@style/NavButton"
+        android:background="@drawable/bg_menu_row"
+        android:text="@string/nav_settings" />
+</LinearLayout>

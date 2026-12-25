@@ -76,7 +76,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="--:--"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
         </LinearLayout>
 
@@ -153,6 +153,20 @@
                 android:textSize="15sp" />
 
             <TextView
+                android:id="@+id/btn_prev_channel"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginLeft="12dp"
+                android:background="@drawable/bg_button"
+                android:gravity="center"
+                android:minWidth="104dp"
+                android:paddingLeft="14dp"
+                android:paddingRight="14dp"
+                android:text="@string/player_prev_channel"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <TextView
                 android:id="@+id/btn_next_channel"
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
@@ -178,6 +192,20 @@
                 android:paddingLeft="14dp"
                 android:paddingRight="14dp"
                 android:text="@string/player_channel_list"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/btn_home"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginLeft="12dp"
+                android:background="@drawable/bg_button"
+                android:gravity="center"
+                android:minWidth="88dp"
+                android:paddingLeft="14dp"
+                android:paddingRight="14dp"
+                android:text="@string/player_home"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp" />
         </LinearLayout>
