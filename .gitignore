@@ -14,3 +14,7 @@ local.properties
 !debug.keystore
 output/
 build/
+
+# 签名相关：证书与密码绝不入库
+*.jks
+keystore.properties
