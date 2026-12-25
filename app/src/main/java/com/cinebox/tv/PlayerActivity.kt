@@ -83,7 +83,6 @@ class PlayerActivity : Activity() {
 
     /** 主页快捷面板 overlay：常驻根布局的 View，默认 GONE，按 MENU / 主页按钮显隐 */
     private var navOverlay: View? = null
-    private var navDiag: TextView? = null
 
     private val hideRunnable = Runnable { if (seekBar.hasFocus().not()) hideControls() }
 
@@ -490,12 +489,6 @@ class PlayerActivity : Activity() {
 
     /** 绑定主页快捷面板：标签用代码硬编码字面量（不查资源 id），颜色/字体/字号显式指定，避免被主题继承成不可见 */
     private fun bindQuickNav() {
-        navDiag?.apply {
-            text = "ABC 123 ｜ 媒体库"
-            setTextColor(0xFFFFFFFF.toInt())
-            typeface = Typeface.DEFAULT
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-        }
         val entries = listOf(
             Triple(R.id.quick_nav_library, "媒体库", MainActivity.PAGE_LIBRARY),
             Triple(R.id.quick_nav_sources, "订阅源", MainActivity.PAGE_SOURCES),
@@ -510,9 +503,6 @@ class PlayerActivity : Activity() {
             row.setOnClickListener { goToMain(page) }
             TvFocus.attach(row)
         }
-        // 对照行：复用频道选单行布局 item_menu_channel，渲染「设置」
-        findViewById<TextView>(R.id.menu_channel_number)?.text = ""
-        findViewById<TextView>(R.id.menu_channel_name)?.text = "设置"
     }
 
     /** 回到主界面并直达指定页面：CLEAR_TOP 复用已有的主界面实例，不另起新栈 */
@@ -539,7 +529,6 @@ class PlayerActivity : Activity() {
         aspectButton = findViewById(R.id.btn_aspect)
         errorView = findViewById(R.id.error_view)
         navOverlay = findViewById(R.id.nav_overlay)
-        navDiag = findViewById(R.id.nav_diag)
 
         playButton.setOnClickListener {
             togglePlay()
