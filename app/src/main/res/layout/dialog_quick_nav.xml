@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 呼出式主页快捷面板：播放中不退出即可直达 媒体库 / 订阅源 / 设置；背后画面保持可见 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="240dp"
     android:layout_height="wrap_content"
