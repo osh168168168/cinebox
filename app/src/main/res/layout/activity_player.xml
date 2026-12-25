@@ -237,34 +237,23 @@
 
         <LinearLayout
             android:id="@+id/nav_panel"
-            android:layout_width="240dp"
+            android:layout_width="190dp"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_menu_panel"
             android:orientation="vertical"
-            android:padding="12dp">
-
-            <!-- 诊断行：第一段纯拉丁，第二段固定中文（字面量，不查资源），用于区分字体/绑定/遮挡问题 -->
-            <TextView
-                android:id="@+id/nav_diag"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:ellipsize="end"
-                android:singleLine="true"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp" />
+            android:padding="10dp">
 
             <TextView
                 android:id="@+id/quick_nav_library"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginBottom="12dp"
+                android:layout_height="48dp"
+                android:layout_marginBottom="10dp"
                 android:background="@drawable/bg_menu_row"
                 android:clickable="true"
                 android:ellipsize="end"
                 android:focusable="true"
                 android:gravity="center_vertical"
-                android:paddingStart="20dp"
+                android:paddingStart="14dp"
                 android:paddingEnd="12dp"
                 android:singleLine="true"
                 android:textColor="#FFFFFF"
@@ -273,14 +262,14 @@
             <TextView
                 android:id="@+id/quick_nav_sources"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginBottom="12dp"
+                android:layout_height="48dp"
+                android:layout_marginBottom="10dp"
                 android:background="@drawable/bg_menu_row"
                 android:clickable="true"
                 android:ellipsize="end"
                 android:focusable="true"
                 android:gravity="center_vertical"
-                android:paddingStart="20dp"
+                android:paddingStart="14dp"
                 android:paddingEnd="12dp"
                 android:singleLine="true"
                 android:textColor="#FFFFFF"
@@ -289,24 +278,18 @@
             <TextView
                 android:id="@+id/quick_nav_settings"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginBottom="12dp"
+                android:layout_height="48dp"
+                android:layout_marginBottom="10dp"
                 android:background="@drawable/bg_menu_row"
                 android:clickable="true"
                 android:ellipsize="end"
                 android:focusable="true"
                 android:gravity="center_vertical"
-                android:paddingStart="20dp"
+                android:paddingStart="14dp"
                 android:paddingEnd="12dp"
                 android:singleLine="true"
                 android:textColor="#FFFFFF"
                 android:textSize="16sp" />
-
-            <!-- 对照行：直接复用频道选单行布局 item_menu_channel，不做改动；
-                 若选单中文正常而此行空框，说明问题在容器而非 TextView 本身 -->
-            <include
-                android:id="@+id/nav_ref_row"
-                layout="@layout/item_menu_channel" />
         </LinearLayout>
     </FrameLayout>
 </FrameLayout>
