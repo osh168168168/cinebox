@@ -1,6 +1,6 @@
 {
-  "versionCode": 22,
-  "versionName": "1.8.1",
-  "apk": "https://aka.doubaocdn.com/s/TfcFnKpA5P",
-  "notes": "1.8.1：修复电视上「检查更新」只显示当前版本、看不到新版本的问题。版本清单改为国内 CDN 优先（aka.doubaocdn.com），依次兜底 jsdelivr / gh-proxy / ghproxy / raw.githubusercontent；检查失败会在设置页写明原因（试了几个地址、最后一次的错误），不再只显示版本号；检查中显示「检查中…（最多等 12 秒）」，单个地址 5 秒、整体 12 秒超时；APK 走 CDN 直链下载并显示进度百分比与失败原因；设置页把「当前版本」与「检查结果」分成两行。1.8.0 的源自动维护（每日健康探测、失效源替换、自动抓新源、播放失败联动）与节目菜单顶部横排分类保持不变。"
+  "versionCode": 23,
+  "versionName": "1.8.2",
+  "apk": "https://aka.doubaocdn.com/s/Hv6upu5Adf",
+  "notes": "1.8.2：修掉 1.8.1 会让自更新彻底失效的坑。版本清单不再「第一个成功就停」，改为把所有源都取一遍（单个源 4 秒、整体预算 12 秒），取所有成功结果里 versionCode 最大的那个来比较，任何源返回旧版本都不会短路也不影响其它源；清单源顺序改为可变地址优先（jsdelivr → gh-proxy → raw.githubusercontent），不可覆写的 CDN 短链只作最后兜底；设置页会显示版本来自哪个源（如“发现 v1.8.2（来源 jsdelivr）”），并新增「重新检查更新」入口，不用重开电视。1.8.0 的源自动维护四项、节目菜单顶部横排分类、上一个台、启动进卫视、固定签名均未改动。"
 }
