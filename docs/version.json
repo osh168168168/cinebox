@@ -1,6 +1,7 @@
 {
-  "versionCode": 28,
-  "versionName": "1.9.4",
-  "apk": "https://aka.doubaocdn.com/s/hUJ9uUWlGD",
-  "notes": "1.9.4：在线更新验证版。设置页版本行标注「在线更新验证版」，其余功能与 1.9.3 一致；下载完成后无论能否调起安装都会给可见反馈，不再静默。"
+  "versionCode": 29,
+  "versionName": "1.9.5",
+  "apk": "https://aka.doubaocdn.com/s/K5pZtUYHrz",
+  "notes": "1.9.5：这台电视的系统在 IPackageInstaller.createSession 就把本包拉黑（SecurityException: found in black list），应用内自动安装走不通。本版改为「下载 + 交给系统或文件管理器安装」：安装会话异常全部捕获不再崩溃、不再弹旧错误窗；更新包下载到公共 Download 目录（内部存储/Download/CineBox-v1.9.5.apk）；下载完依次尝试系统安装界面，打不开就用大字提示路径，按提示用电视的文件管理进去点安装即可。设置页入口改名「下载更新包」。选单、分类、频道号、源维护均未改动。",
+  "md5": "bd47842cded58f74f467ce52af39ad2e"
 }
