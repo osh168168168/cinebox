@@ -46,7 +46,16 @@ jobs:
         run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Build debug APK
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+        run: |
+          set +e
+          gradle :app:assembleDebug --no-daemon --stacktrace > /tmp/build.log 2>&1
+          st=$?
+          echo "gradle exit=$st"
+          tail -80 /tmp/build.log
+          if [ $st -ne 0 ]; then
+            grep -E "^e: |error:|FAILURE:|What went wrong" /tmp/build.log | head -20 | while IFS= read -r l; do echo "::error::$l"; done
+          fi
+          exit $st
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
