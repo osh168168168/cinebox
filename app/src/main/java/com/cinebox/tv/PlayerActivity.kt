@@ -5,6 +5,7 @@ import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Paint
+import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -177,13 +178,18 @@ class PlayerActivity : Activity() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                val behindLive = error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW
                 val ioProblem = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
                     error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
-                    error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+                    error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ||
+                    behindLive
+                // 直播源滚动窗口已越过（behind live window）：旧续播位置是诱因，清空续播位置，
+                // 回到直播边缘重试，不再按旧位置 seek；随后照旧走备用地址 / 自动维护补充源切换。
+                if (behindLive) pendingResumeMs = 0L
                 if (ioProblem && retryCount < 1) {
                     retryCount++
                     errorView.visibility = View.VISIBLE
-                    errorView.text = "连接不稳定，正在重试…"
+                    errorView.text = if (behindLive) "直播源窗口已移动，正在回到直播边缘重试…" else "连接不稳定，正在重试…"
                     handler.postDelayed({
                         if (!isFinishing && !isDestroyed) {
                             errorView.visibility = View.GONE
@@ -490,12 +496,15 @@ class PlayerActivity : Activity() {
         }
 
         val entries = listOf(
-            R.id.quick_nav_library to MainActivity.PAGE_LIBRARY,
-            R.id.quick_nav_sources to MainActivity.PAGE_SOURCES,
-            R.id.quick_nav_settings to MainActivity.PAGE_SETTINGS
+            Triple(R.id.quick_nav_library, R.string.nav_library, MainActivity.PAGE_LIBRARY),
+            Triple(R.id.quick_nav_sources, R.string.nav_sources, MainActivity.PAGE_SOURCES),
+            Triple(R.id.quick_nav_settings, R.string.nav_settings, MainActivity.PAGE_SETTINGS)
         )
-        entries.forEach { (id, page) ->
+        entries.forEach { (id, labelRes, page) ->
             val row = view.findViewById<TextView>(id)
+            row.text = getString(labelRes)
+            // 显式使用系统默认无衬线字体（含中文字形回退），避免任何样式/字体解析把中文替换成拉丁/数字字体导致方块
+            row.typeface = Typeface.DEFAULT
             row.setOnClickListener { goToMain(page) }
             TvFocus.attach(row)
         }
