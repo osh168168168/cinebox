@@ -81,8 +81,9 @@ class PlayerActivity : Activity() {
     private var menuList: RecyclerView? = null
     private var sectionLabels = mutableListOf<TextView>()
 
-    /** 播放中呼出的主页快捷面板：直达 媒体库 / 订阅源 / 设置，不必先退回桌面 */
-    private var navDialog: Dialog? = null
+    /** 主页快捷面板 overlay：常驻根布局的 View，默认 GONE，按 MENU / 主页按钮显隐 */
+    private var navOverlay: View? = null
+    private var navDiag: TextView? = null
 
     private val hideRunnable = Runnable { if (seekBar.hasFocus().not()) hideControls() }
 
@@ -272,7 +273,7 @@ class PlayerActivity : Activity() {
         super.onDestroy()
         handler.removeCallbacksAndMessages(null)
         menuDialog?.dismiss()
-        navDialog?.dismiss()
+        hideQuickNav()
         if (::player.isInitialized) player.release()
     }
 
@@ -302,7 +303,7 @@ class PlayerActivity : Activity() {
     private fun prevChannel() = switchTo(currentIndex - 1)
 
     private fun openChannelMenu() {
-        navDialog?.dismiss()
+        hideQuickNav()
         if (playlist.isEmpty()) {
             toast("清单为空")
             return
@@ -472,43 +473,46 @@ class PlayerActivity : Activity() {
      */
     private fun openQuickNav() {
         menuDialog?.dismiss()
-        if (navDialog?.isShowing == true) return
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_quick_nav, null)
-
-        navDialog = Dialog(this, R.style.Theme_CineBox_Dialog).apply {
-            setContentView(view)
-            setOnDismissListener { navDialog = null }
-            window?.apply {
-                setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-                decorView.setPadding(0, 0, 0, 0)
-                setGravity(android.view.Gravity.END or android.view.Gravity.TOP)
-                val lp = attributes
-                lp.x = 24
-                lp.y = 24
-                lp.width = WindowManager.LayoutParams.WRAP_CONTENT
-                lp.height = WindowManager.LayoutParams.WRAP_CONTENT
-                setDimAmount(0.15f)
-                attributes = lp
-            }
-            setOnShowListener {
-                view.findViewById<TextView>(R.id.quick_nav_library)?.requestFocus()
-            }
+        val overlay = navOverlay ?: return
+        if (overlay.visibility == View.VISIBLE) return
+        bindQuickNav()
+        overlay.visibility = View.VISIBLE
+        // 视图 attach 且可见后，在 post 里再显式设置一次文字/颜色/字体/字号，排除时序导致的空文字
+        overlay.post {
+            bindQuickNav()
+            findViewById<TextView>(R.id.quick_nav_library)?.requestFocus()
         }
+    }
 
+    private fun hideQuickNav() {
+        navOverlay?.visibility = View.GONE
+    }
+
+    /** 绑定主页快捷面板：标签用代码硬编码字面量（不查资源 id），颜色/字体/字号显式指定，避免被主题继承成不可见 */
+    private fun bindQuickNav() {
+        navDiag?.apply {
+            text = "ABC 123 ｜ 媒体库"
+            setTextColor(0xFFFFFFFF.toInt())
+            typeface = Typeface.DEFAULT
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        }
         val entries = listOf(
-            Triple(R.id.quick_nav_library, R.string.nav_library, MainActivity.PAGE_LIBRARY),
-            Triple(R.id.quick_nav_sources, R.string.nav_sources, MainActivity.PAGE_SOURCES),
-            Triple(R.id.quick_nav_settings, R.string.nav_settings, MainActivity.PAGE_SETTINGS)
+            Triple(R.id.quick_nav_library, "媒体库", MainActivity.PAGE_LIBRARY),
+            Triple(R.id.quick_nav_sources, "订阅源", MainActivity.PAGE_SOURCES),
+            Triple(R.id.quick_nav_settings, "设置", MainActivity.PAGE_SETTINGS)
         )
-        entries.forEach { (id, labelRes, page) ->
-            val row = view.findViewById<TextView>(id)
-            row.text = getString(labelRes)
-            // 显式使用系统默认无衬线字体（含中文字形回退），避免任何样式/字体解析把中文替换成拉丁/数字字体导致方块
+        entries.forEach { (id, label, page) ->
+            val row = findViewById<TextView>(id) ?: return@forEach
+            row.text = label
+            row.setTextColor(0xFFFFFFFF.toInt())
             row.typeface = Typeface.DEFAULT
+            row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             row.setOnClickListener { goToMain(page) }
             TvFocus.attach(row)
         }
-        navDialog?.show()
+        // 对照行：复用频道选单行布局 item_menu_channel，渲染「设置」
+        findViewById<TextView>(R.id.menu_channel_number)?.text = ""
+        findViewById<TextView>(R.id.menu_channel_name)?.text = "设置"
     }
 
     /** 回到主界面并直达指定页面：CLEAR_TOP 复用已有的主界面实例，不另起新栈 */
@@ -534,6 +538,8 @@ class PlayerActivity : Activity() {
         ccButton = findViewById(R.id.btn_cc)
         aspectButton = findViewById(R.id.btn_aspect)
         errorView = findViewById(R.id.error_view)
+        navOverlay = findViewById(R.id.nav_overlay)
+        navDiag = findViewById(R.id.nav_diag)
 
         playButton.setOnClickListener {
             togglePlay()
@@ -727,10 +733,10 @@ class PlayerActivity : Activity() {
             }
             return super.onKeyDown(keyCode, event)
         }
-        if (navDialog?.isShowing == true) {
+        if (navOverlay?.visibility == View.VISIBLE) {
             // 主页面板打开时：返回键关闭面板，其余按键交给面板内条目处理
             if (keyCode == KeyEvent.KEYCODE_BACK) {
-                navDialog?.dismiss()
+                hideQuickNav()
                 return true
             }
             return super.onKeyDown(keyCode, event)
