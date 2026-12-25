@@ -7,14 +7,6 @@ https://cd-live-stream.news.cctvplus.com/live/smil:CHANNEL2.smil/playlist.m3u8
 https://r.eu.cdn-redge.media/livehls/oeu/mt/live/cctv_4/live.livx/playlist.m3u8
 #EXTINF:-1 group-title="央视",CCTV-4 中文国际（欧）
 https://dash2.antik.sk/live/test_cctv_tizen/playlist.m3u8
-#EXTINF:-1 group-title="央视",CCTV-4K 超高清
-http://107.150.60.122/live/cctv4ka.m3u8
-#EXTINF:-1 group-title="央视",CCTV-4K 超高清
-http://38.75.136.137:98/gslb/dsdqbv/cctv4k.m3u8?auth=test20251009
-#EXTINF:-1 group-title="央视",CCTV-4K 超高清
-http://104.152.209.49:8181/720p/cctv4k.m3u8
-#EXTINF:-1 group-title="央视",CCTV-8K 超高清
-http://107.150.60.122/live/cctv8k.m3u8
 #EXTINF:-1 group-title="央视",CGTN 纪录
 https://0472.org/hls/cgtnd.m3u8
 #EXTINF:-1 group-title="央视",CGTN 纪录
@@ -185,8 +177,6 @@ http://38.75.136.137:98/gslb/dsdqpub/gefwq.m3u8?auth=testpub
 http://63.141.230.178:82/gslb/zbdq5.m3u8?id=gefwq
 #EXTINF:-1 group-title="卫视",东方卫视
 http://183.129.255.66:8480/hls/30/index.m3u8
-#EXTINF:-1 group-title="卫视",东方卫视4K
-https://bp-resource-dfl.bestv.cn/148/3/video.m3u8
 #EXTINF:-1 group-title="卫视",东方卫视国际
 https://restream.pdtvhd.com/memfs/0b1b95c9-3543-4af9-9fdb-cf45f1602f17.m3u8
 #EXTINF:-1 group-title="卫视",云南卫视
@@ -285,8 +275,6 @@ https://pili-live-hls-zdzz-tv.zzxwcm.cn/zdzz-tv/nqzh.m3u8
 http://112.27.5.218:9901/tsfile/live/0111_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视",西藏藏语卫视
 https://live.vtibet.cn/live/ZYWS20261016.stream.m3u8
-#EXTINF:-1 group-title="卫视",贵州卫视
-https://gc6b9g2jvpee.gzstv.com/live/20261203zbtest_4K.m3u8
 #EXTINF:-1 group-title="卫视",辽宁卫视
 http://183.129.255.66:8480/hls/46/index.m3u8
 #EXTINF:-1 group-title="卫视",重庆卫视
@@ -617,8 +605,6 @@ http://118.122.144.115:8888/newlive/live/hls/35/live.m3u8
 http://615bbf179ba53515dccad7b1da5d1ad9.livehwc3.cn/hls.nntv.cn/nnlive/WLSH_24.m3u8?sub_m3u8=true&edge_slice=true&user_session_id=2598844eaee8a4265e706fc14b3fc11d
 #EXTINF:-1 group-title="地方台",南宁影视
 http://hls.nntv.cn/nnlive/YSYL_244.m3u8
-#EXTINF:-1 group-title="地方台",河北4K
-https://event.pull.hebtv.com:443/live/live101.m3u8
 #EXTINF:-1 group-title="地方台",河北经济
 http://1.94.31.214/php/hebei.php?id=jjsh
 #EXTINF:-1 group-title="地方台",河北都市
