@@ -10,42 +10,93 @@ package com.cinebox.tv.data
 object ChannelNames {
 
     /** 分区名，同时决定媒体库里分组的先后顺序 */
+    const val SEC_FAV = "收藏"
     const val SEC_CCTV = "央视"
     const val SEC_SAT = "卫视"
+    const val SEC_ULTRA = "超高清"
+    const val SEC_MOVIE = "电影"
+    const val SEC_KIDS = "少儿"
+    const val SEC_HAINAN = "海南地区"
+    const val SEC_DRAMA = "电视剧"
     const val SEC_LOCAL = "地方台"
-    const val SEC_HAINAN = "海南"
     const val SEC_HKMO = "港澳台"
     const val SEC_OVERSEA = "海外"
     const val SEC_OTHER = "其它"
 
     private val KNOWN_SECTIONS = listOf(
-        SEC_CCTV, SEC_SAT, SEC_LOCAL, SEC_HAINAN, SEC_HKMO, SEC_OVERSEA, SEC_OTHER
+        SEC_CCTV, SEC_SAT, SEC_ULTRA, SEC_MOVIE, SEC_KIDS, SEC_HAINAN, SEC_DRAMA,
+        SEC_LOCAL, SEC_HKMO, SEC_OVERSEA, SEC_OTHER
     )
+
+    /** 台名里带超清/4K/8K 标识的，归「超高清」组（真 4K 保留，假 4K 已在清单侧剔除） */
+    private fun looksUltra(raw: String): Boolean {
+        val k = raw.lowercase()
+        return k.contains("4k") || k.contains("8k") || k.contains("超清") ||
+            k.contains("uhd") || k.contains("ultra hd")
+    }
+
+    private fun looksMovie(raw: String): Boolean {
+        val k = raw.lowercase()
+        return k.contains("电影") || k.contains("影院") || k.contains("chc") ||
+            k.contains("院线")
+    }
+
+    private fun looksDrama(raw: String): Boolean {
+        val k = raw.lowercase()
+        return k.contains("剧场") || k.contains("电视剧") || k.contains("连续剧")
+    }
+
+    /** 少儿/卡通/动画/动漫/儿童类频道（含卡酷、金鹰卡通、嘉佳、优漫、炫动、哈哈等台名） */
+    private fun looksKids(raw: String): Boolean {
+        val k = raw.lowercase()
+        return k.contains("少儿") || k.contains("卡通") || k.contains("动画") ||
+            k.contains("动漫") || k.contains("儿童") || k.contains("kids") ||
+            k.contains("卡酷") || k.contains("嘉佳") || k.contains("优漫") ||
+            k.contains("炫动") || k.contains("哈哈")
+    }
+
+    /** 关键词二次归类：地方台/其它里的少儿、电影、剧集、超清台单独成组；央视/卫视/海南不拆；少儿优先于电影/剧场 */
+    private fun refine(raw: String, base: String): String {
+        if (looksUltra(raw)) return SEC_ULTRA
+        if (base == SEC_LOCAL || base == SEC_OTHER) {
+            if (looksKids(raw)) return SEC_KIDS
+            if (looksMovie(raw)) return SEC_MOVIE
+            if (looksDrama(raw)) return SEC_DRAMA
+        }
+        return base
+    }
 
     /** 清单自己写了 group-title 的，优先按它分区（支持自定义清单） */
     fun section(channel: Channel): String {
         val tag = channel.group?.trim().orEmpty()
         // 台名本身就是海南本地台的，就算清单把它写在「卫视 / 地方台 / 其它」组里，
-        // 也一律单独归到「海南」分区，保证海南台永远能独立成段
+        // 也一律单独归到「海南地区」分组，保证海南台永远能独立成段
         val isHainanName = channel.name.contains("海南") ||
                 channel.name.contains("海口") || channel.name.contains("三沙")
         if (tag.isNotEmpty()) {
-            if (tag == SEC_HAINAN) return SEC_HAINAN
             if (isHainanName && (tag == SEC_SAT || tag == SEC_LOCAL ||
-                        tag == SEC_OTHER)) return SEC_HAINAN
-            if (tag in KNOWN_SECTIONS) return tag
-            when {
+                        tag == SEC_OTHER || tag == SEC_MOVIE || tag == SEC_DRAMA)) return SEC_HAINAN
+            if (tag == SEC_HAINAN) return SEC_HAINAN
+            val base = when {
+                tag in KNOWN_SECTIONS -> tag
                 tag.contains("海南") || tag.contains("海口") ||
-                    tag.contains("三沙") -> return SEC_HAINAN
-                tag.contains("央视") || tag.contains("CCTV", true) -> return SEC_CCTV
-                tag.contains("卫视") -> return SEC_SAT
+                    tag.contains("三沙") -> SEC_HAINAN
+                tag.contains("央视") || tag.contains("CCTV", true) -> SEC_CCTV
+                tag.contains("卫视") -> SEC_SAT
+                tag.contains("超清") || tag.contains("4K", true) || tag.contains("8K", true) -> SEC_ULTRA
+                tag.contains("少儿") || tag.contains("卡通") || tag.contains("动画") ||
+                    tag.contains("动漫") || tag.contains("儿童") || tag.contains("kids", true) -> SEC_KIDS
+                tag.contains("电影") || tag.contains("影院") -> SEC_MOVIE
+                tag.contains("电视剧") || tag.contains("剧场") -> SEC_DRAMA
                 tag.contains("港澳") || tag.contains("香港") ||
-                    tag.contains("澳门") || tag.contains("台湾") -> return SEC_HKMO
+                    tag.contains("澳门") || tag.contains("台湾") -> SEC_HKMO
                 tag.contains("海外") || tag.contains("国际") ||
-                    tag.contains("外国") -> return SEC_OVERSEA
-                tag.contains("地方") -> return SEC_LOCAL
-                tag.contains("其它") || tag.contains("其他") -> return SEC_OTHER
+                    tag.contains("外国") -> SEC_OVERSEA
+                tag.contains("地方") -> SEC_LOCAL
+                tag.contains("其它") || tag.contains("其他") -> SEC_OTHER
+                else -> SEC_LOCAL
             }
+            return refine(channel.name, base)
         }
         return section(channel.name)
     }
@@ -290,23 +341,50 @@ object ChannelNames {
     }
 
     fun section(rawName: String): String {
-        TABLE[key(rawName)]?.let { return it.section }
+        TABLE[key(rawName)]?.let { return refine(rawName, it.section) }
         val k = key(rawName)
-        return when {
+        val base = when {
             k.startsWith("海南") || k.startsWith("海口") || k.startsWith("三沙") -> SEC_HAINAN
             k.startsWith("CCTV") || k.startsWith("CHC") -> SEC_CCTV
             k.contains("Satellite", true) || k.contains("卫视") -> SEC_SAT
+            looksKids(k) -> SEC_KIDS
             else -> SEC_LOCAL
         }
+        return refine(rawName, base)
     }
 
     fun sectionRank(section: String): Int = when (section) {
-        SEC_CCTV -> 0
-        SEC_SAT -> 1
-        SEC_LOCAL -> 2
-        SEC_HAINAN -> 3
-        SEC_HKMO -> 4
-        SEC_OVERSEA -> 5
-        else -> 6
+        SEC_FAV -> 0
+        SEC_CCTV -> 1
+        SEC_SAT -> 2
+        SEC_ULTRA -> 3
+        SEC_MOVIE -> 4
+        SEC_KIDS -> 5
+        SEC_HAINAN -> 6
+        SEC_DRAMA -> 7
+        SEC_LOCAL -> 8
+        SEC_HKMO -> 9
+        SEC_OVERSEA -> 10
+        else -> 11
+    }
+
+    /**
+     * 频道号分段（对齐参照应用）：央视 101 起、卫视 50 起、超高清 201 起、电影 401 起、
+     * 少儿 1001 起、海南地区 6002 起、电视剧 301 起、地方台 501 起、港澳台 701 起、海外 801 起、其它 901 起；
+     * 收藏按最近播放顺序 1 起。index 为该分组内从 0 开始的序号。
+     */
+    fun channelNumber(section: String, index: Int): Int = when (section) {
+        SEC_FAV -> index + 1
+        SEC_CCTV -> 101 + index
+        SEC_SAT -> 50 + index
+        SEC_ULTRA -> 201 + index
+        SEC_MOVIE -> 401 + index
+        SEC_KIDS -> 1001 + index
+        SEC_HAINAN -> 6002 + index
+        SEC_DRAMA -> 301 + index
+        SEC_LOCAL -> 501 + index
+        SEC_HKMO -> 701 + index
+        SEC_OVERSEA -> 801 + index
+        else -> 901 + index
     }
 }
