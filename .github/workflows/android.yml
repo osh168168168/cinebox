@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+env:
+  # 固定签名证书的 SHA-256 基准值。所有发版包必须与此一致，否则构建失败。
+  EXPECTED_CERT_SHA256: "3A74540AE2B71BE05BD80AC1E51C1BFF69DEA808A81D47ABFB5E761D143C1E26"
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -32,6 +36,29 @@ jobs:
           curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-7.6-bin.zip
           unzip -q /tmp/gradle.zip -d "$HOME/gradle-dist"
           echo "$HOME/gradle-dist/gradle-7.6/bin" >> "$GITHUB_PATH"
+
+      # 从 Secrets 还原固定签名证书，后续所有版本都用同一张证书签名
+      - name: Decode signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.CINEBOX_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.CINEBOX_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.CINEBOX_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.CINEBOX_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::error::缺少 Secrets.CINEBOX_KEYSTORE_BASE64，无法用固定证书签名"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/signing"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/signing/cinebox-release.jks"
+          ls -l "$RUNNER_TEMP/signing/cinebox-release.jks"
+          {
+            echo "CINEBOX_STORE_FILE=$RUNNER_TEMP/signing/cinebox-release.jks"
+            echo "CINEBOX_STORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "CINEBOX_KEY_ALIAS=$KEY_ALIAS"
+            echo "CINEBOX_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
 
       - name: Show toolchain
         run: |
@@ -56,6 +83,31 @@ jobs:
             grep -E "^e: |error:|FAILURE:|What went wrong" /tmp/build.log | head -20 | while IFS= read -r l; do echo "::error::$l"; done
           fi
           exit $st
+
+      # 校验签名证书指纹：必须等于基准值，保证后续版本可覆盖升级
+      - name: Verify signing certificate
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          SIGNER=""
+          for p in "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"/build-tools/*/apksigner; do
+            [ -x "$p" ] && SIGNER="$p"
+          done
+          if [ -n "$SIGNER" ]; then
+            "$SIGNER" verify --print-certs "$APK" > /tmp/certs.txt 2>&1 || true
+          else
+            keytool -printcert -jarfile "$APK" > /tmp/certs.txt 2>&1 || true
+          fi
+          cat /tmp/certs.txt
+          ACTUAL=$(grep -oiE '[0-9a-f]{2}(:[0-9a-f]{2}){31}' /tmp/certs.txt | head -1 | tr -d ':' | tr 'A-F' 'a-f')
+          EXPECTED=$(echo "$EXPECTED_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')
+          echo "actual  =$ACTUAL"
+          echo "expected=$EXPECTED"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::签名证书指纹与基准不一致，会阻断覆盖升级"
+            exit 1
+          fi
+          echo "签名证书校验通过，指纹与基准一致"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -83,16 +135,22 @@ jobs:
           printf '%s\n' \
             '> 本项目不提供任何影视内容或内容源，只播放你自己添加的合法 M3U 订阅。' \
             '' \
+            '## 重要：签名已固定' \
+            '' \
+            '从 v1.7.0 起所有版本使用同一张固定证书签名，后续升级可以直接覆盖安装，无需再卸载。' \
+            '由于 v1.6.0 及更早版本的证书与当前不同，**从旧版升级到 v1.7.0 需要先卸载旧版再安装**（仅此一次）。' \
+            '' \
             '## 安装' \
             '' \
             '- 下载本页的 APK，执行 `adb install -r CineBox-*.apk`' \
-            '- 或拷到 U 盘插电视安装（debug 签名，仅供侧载）' \
+            '- 或拷到 U 盘插电视安装' \
             '' \
             '## 使用' \
             '' \
             '1. 打开 App，进入「订阅源」按「添加订阅源」，粘贴你自己的 M3U 地址' \
-            '2. 回到「媒体库」，台标会显示成海报，右上角标 4K / HD / SD' \
-            '3. 按「只看高清」可只保留 720p 及以上的频道' \
+            '2. 回到「媒体库」，频道以紧凑单列中文清单显示' \
+            '3. 播放中按遥控器确认键可弹出节目清单直接切台；底部有「下一个台」与「频道列表」' \
+            '4. 按「只看高清」可只保留 720p 及以上的频道' \
             > dist/notes.md
 
       # main 上按 versionName 自动发版；已有同版本 release 就只覆盖 APK
