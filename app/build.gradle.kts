@@ -11,8 +11,8 @@ android {
         applicationId = "com.cinebox.tv"
         minSdk = 21
         targetSdk = 33
-        versionCode = 15
-        versionName = "1.5.8"
+        versionCode = 16
+        versionName = "1.6.0"
     }
 
     buildTypes {

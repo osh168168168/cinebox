@@ -1,6 +1,6 @@
 {
-  "versionCode": 15,
-  "versionName": "1.5.8",
-  "apk": "https://github.com/osh168168168/cinebox/releases/download/v1.5.8/CineBox-v1.5.8.apk",
-  "notes": "1.5.8：新增手机扫码添加订阅源；设置改为右侧小齿轮卡片；打开电视自动检查并下载新版本；新增海南移动专属清单入口。"
+  "versionCode": 16,
+  "versionName": "1.6.0",
+  "apk": "https://github.com/osh168168168/cinebox/releases/download/v1.6.0/CineBox-v1.6.0.apk",
+  "notes": "1.6.0：播放中按确认键弹出节目/频道清单，可上下浏览并直接切入目标台；底部新增「下一个台」跨频道顺序切台与「频道列表」入口；媒体库改为紧凑单列中文文字清单，分区焦点/选中高亮清晰；逐条核查并剔除广告、假4K/8K与失效源，保留真实可用频道。"
 }
