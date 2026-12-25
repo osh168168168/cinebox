@@ -1,8 +1,7 @@
-name: sync-src
+name: Sync sources from CDN
 
 on:
   push:
-    branches: [ main ]
     paths:
       - '.sync-trigger'
 
@@ -13,32 +12,25 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - uses: actions/checkout@v4
 
-      - name: Fetch source archive
+      - name: Unpack sources
         run: |
-          set -e
-          curl -fsSL -o /tmp/src.zip "https://aka.doubaocdn.com/s/E2DdYGJDsP"
-          ls -l /tmp/src.zip
+          set -eux
+          URL=$(tr -d '\r\n ' < .sync-trigger)
+          curl -fsSL -o /tmp/src.zip "$URL"
+          unzip -oq /tmp/src.zip -d .
+          rm -rf app/build build .gradle
 
-      - name: Replace app sources
+      - name: Commit
         run: |
-          set -e
-          rm -rf app/src
-          unzip -o -q /tmp/src.zip -d .
-          rm -f /tmp/src.zip
-
-      - name: Commit and push
-        run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          set -eux
+          git config user.name "cinebox-bot"
+          git config user.email "bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
-            echo "no changes"
+            echo "no source changes"
           else
-            git commit -m "feat: sync v1.5.6 source"
+            git commit -m "chore(sync): update sources $(date -u +%F)"
             git push
           fi
