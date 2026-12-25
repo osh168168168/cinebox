@@ -222,4 +222,91 @@
         android:textColor="@color/text_secondary"
         android:textSize="17sp"
         android:visibility="gone" />
+
+    <!-- 主页快捷面板：常驻根布局的 overlay，默认 GONE，按 MENU/主页按钮显隐。
+         与顶部标题、错误提示等同属一个 View 树，绕开 Dialog/AlertDialog 窗口，
+         避免对话框窗口导致自定义 view 文字渲染异常。 -->
+    <FrameLayout
+        android:id="@+id/nav_overlay"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end|top"
+        android:layout_marginEnd="24dp"
+        android:layout_marginTop="24dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/nav_panel"
+            android:layout_width="240dp"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_menu_panel"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <!-- 诊断行：第一段纯拉丁，第二段固定中文（字面量，不查资源），用于区分字体/绑定/遮挡问题 -->
+            <TextView
+                android:id="@+id/nav_diag"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/quick_nav_library"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_menu_row"
+                android:clickable="true"
+                android:ellipsize="end"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:paddingStart="20dp"
+                android:paddingEnd="12dp"
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/quick_nav_sources"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_menu_row"
+                android:clickable="true"
+                android:ellipsize="end"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:paddingStart="20dp"
+                android:paddingEnd="12dp"
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/quick_nav_settings"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_menu_row"
+                android:clickable="true"
+                android:ellipsize="end"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:paddingStart="20dp"
+                android:paddingEnd="12dp"
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp" />
+
+            <!-- 对照行：直接复用频道选单行布局 item_menu_channel，不做改动；
+                 若选单中文正常而此行空框，说明问题在容器而非 TextView 本身 -->
+            <include
+                android:id="@+id/nav_ref_row"
+                layout="@layout/item_menu_channel" />
+        </LinearLayout>
+    </FrameLayout>
 </FrameLayout>
