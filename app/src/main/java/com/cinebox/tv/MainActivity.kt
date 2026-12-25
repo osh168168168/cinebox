@@ -12,7 +12,7 @@ import android.widget.ImageView
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.cinebox.tv.data.Channel
 import com.cinebox.tv.data.ChannelNames
@@ -62,6 +62,8 @@ class MainActivity : Activity() {
     private var channels: List<Channel> = emptyList()
     private var onlyHd = false   // 由设置里「只看高清」初始化
     private val counts = HashMap<String, Int>()
+    /** 上次播放的频道地址：从播放器返回时回到该条目的位置 */
+    private var lastPlayedUrl: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -116,8 +118,23 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        // 从播放器回来时，刷新一下列表上的状态（例如进度变化）
+        // 从播放器回来时，刷新一下列表上的状态（例如进度变化），并回到上次播放的条目
         refreshSourcesPage()
+        restoreLastPlayed()
+    }
+
+    /** 回到上次播放的频道条目：优先取播放器最近一条历史记录，再退回本次进入时的条目，滚动到位并聚焦 */
+    private fun restoreLastPlayed() {
+        val url = historyStore.recent(1).firstOrNull()?.url ?: lastPlayedUrl ?: return
+        val ch = channels.firstOrNull { it.url == url } ?: return
+        val pos = channelAdapter.positionOf(ch)
+        if (pos < 0) return
+        grid.scrollToPosition(pos)
+        grid.post {
+            val holder = grid.findViewHolderForAdapterPosition(pos)
+            holder?.itemView?.isSelected = true
+            holder?.itemView?.requestFocus()
+        }
     }
 
     // ---------------- 视图初始化 ----------------
@@ -189,36 +206,14 @@ class MainActivity : Activity() {
     private fun setupGrid() {
         channelAdapter = LibraryAdapter { channel -> openChannel(channel) }
 
-        val layoutManager = GridLayoutManager(this, GRID_COLUMNS).apply {
-            spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-                override fun getSpanSize(position: Int): Int =
-                    if (channelAdapter.getItemViewType(position) == LibraryAdapter.TYPE_HEADER)
-                        GRID_COLUMNS else 1
-            }
-        }
-        grid.layoutManager = layoutManager
+        grid.layoutManager = LinearLayoutManager(this)
         grid.adapter = channelAdapter
         grid.itemAnimator = null
         grid.setHasFixedSize(false)
+        val density = resources.displayMetrics.density
         grid.addItemDecoration(
-            LibraryAdapter.Spacing(
-                GRID_COLUMNS,
-                (16 * resources.displayMetrics.density).toInt(),
-                (10 * resources.displayMetrics.density).toInt()
-            )
+            LibraryAdapter.Spacing(1, (16 * density).toInt(), (10 * density).toInt())
         )
-
-        // 海报尺寸按实际列宽算，高取 3:2；卡片比例对了图才不会被拉变形
-        grid.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
-            val width = right - left
-            if (width <= 0) return@addOnLayoutChangeListener
-            val spacing = (16 * resources.displayMetrics.density).toInt()
-            val usable = width - grid.paddingLeft - grid.paddingRight -
-                spacing * (GRID_COLUMNS - 1)
-            if (usable <= 0) return@addOnLayoutChangeListener
-            val colW = usable / GRID_COLUMNS
-            channelAdapter.setCardHeight(colW * 3 / 2)
-        }
 
         btnHdFilter.setOnClickListener {
             onlyHd = !onlyHd
@@ -237,12 +232,17 @@ class MainActivity : Activity() {
         )
     }
 
-    /** 媒体库统一出口：所有改动都走这里，过滤与空状态只维护一份逻辑 */
-    private fun renderChannels() {
+    /** 当前媒体库实际可见的清单：套用「只看高清」与当前分区过滤，播放器切台按此顺序 */
+    private fun visibleChannels(): List<Channel> {
         val base = if (onlyHd) channels.filter { Quality.isHd(it) } else channels
         val section = selectedSection
-        val list = if (section == null) base else base.filter { ChannelNames.section(it) == section }
-        channelAdapter.submit(list, withHeader = section == null)
+        return if (section == null) base else base.filter { ChannelNames.section(it) == section }
+    }
+
+    /** 媒体库统一出口：过滤与空状态只维护一份逻辑 */
+    private fun renderChannels() {
+        val list = visibleChannels()
+        channelAdapter.submit(list, withHeader = selectedSection == null)
         renderSections()
 
         emptyState.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
@@ -277,14 +277,10 @@ class MainActivity : Activity() {
             val count = if (key == null) channels.size else (counts[key] ?: 0)
             tv.text = if (count > 0) "$name $count" else name
             tv.textSize = 15f
-            tv.setTextColor(resources.getColor(if (active) R.color.accent else R.color.text_primary))
             tv.gravity = android.view.Gravity.CENTER_VERTICAL
             tv.setPadding(
                 (16 * density).toInt(), (13 * density).toInt(),
                 (16 * density).toInt(), (13 * density).toInt()
-            )
-            tv.background = resources.getDrawable(
-                if (active) R.drawable.bg_nav_active else R.drawable.bg_nav
             )
             tv.isFocusable = true
             tv.isClickable = true
@@ -294,12 +290,32 @@ class MainActivity : Activity() {
             )
             lp.bottomMargin = (8 * density).toInt()
             tv.layoutParams = lp
+
+            val paint = {
+                val focused = tv.isFocused
+                when {
+                    active -> {
+                        tv.background = resources.getDrawable(R.drawable.bg_section_selected)
+                        tv.setTextColor(resources.getColor(R.color.text_on_accent))
+                    }
+                    focused -> {
+                        tv.background = resources.getDrawable(R.drawable.bg_section_focused)
+                        tv.setTextColor(resources.getColor(R.color.accent))
+                    }
+                    else -> {
+                        tv.background = resources.getDrawable(R.drawable.bg_section)
+                        tv.setTextColor(resources.getColor(R.color.text_primary))
+                    }
+                }
+            }
+            tv.onFocusChangeListener = View.OnFocusChangeListener { _, _ -> paint() }
             tv.setOnClickListener {
                 selectedSection = key
                 renderChannels()
                 if (channelAdapter.itemCount > 0) grid.requestFocus()
             }
             TvFocus.attach(tv)
+            paint()
             sectionBar.addView(tv)
         }
     }
@@ -595,7 +611,11 @@ class MainActivity : Activity() {
             toast("这个条目不是可播放的地址")
             return
         }
-        PlayerActivity.start(this, channel)
+        val list = visibleChannels()
+        val index = list.indexOfFirst { it.url == channel.url && it.name == channel.name }
+            .let { if (it < 0) 0 else it }
+        lastPlayedUrl = channel.url
+        PlayerActivity.start(this, channel, list, index)
     }
 
     // ---------------- 添加 / 删除源 ----------------
@@ -752,7 +772,6 @@ class MainActivity : Activity() {
         private const val PAGE_LIBRARY = 0
         private const val PAGE_SETTINGS = 2
         private const val PAGE_SOURCES = 1
-        private const val GRID_COLUMNS = 5
 
         /** 自动刷新订阅的间隔：1 天 */
         private const val DAY_MS = 24L * 60L * 60L * 1000L
