@@ -1,13 +1,16 @@
 package com.cinebox.tv
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.SeekBar
 import android.widget.TextView
@@ -22,8 +25,12 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.cinebox.tv.data.Channel
+import com.cinebox.tv.data.ChannelNames
 import com.cinebox.tv.data.HistoryStore
+import com.cinebox.tv.data.Quality
 import com.cinebox.tv.data.SettingsStore
 import com.cinebox.tv.ui.TvFocus
 
@@ -56,6 +63,13 @@ class PlayerActivity : Activity() {
     private val urls = ArrayList<String>()
     private var urlIndex = 0
 
+    /** 当前可切台的清单（与媒体库当前分区/全部列表一致），跨频道切台按此顺序 */
+    private val playlist = ArrayList<Channel>()
+    private var currentIndex = 0
+
+    private var menuDialog: AlertDialog? = null
+    private var menuAdapter: MenuAdapter? = null
+
     private val hideRunnable = Runnable { if (seekBar.hasFocus().not()) hideControls() }
 
     private val progressTicker = object : Runnable {
@@ -77,17 +91,23 @@ class PlayerActivity : Activity() {
                 View.SYSTEM_UI_FLAG_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
 
-        intent.getStringArrayListExtra(EXTRA_URLS)
-            ?.filter { it.isNotBlank() }
-            ?.let { urls.addAll(it) }
-        if (urls.isEmpty()) {
-            intent.getStringExtra(EXTRA_URL)?.takeIf { it.isNotBlank() }?.let { urls.add(it) }
-        }
-        url = urls.firstOrNull().orEmpty()
-        title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
-        if (url.isEmpty()) {
-            finish()
-            return
+        @Suppress("DEPRECATION")
+        playlist.addAll(intent.getSerializableExtra(EXTRA_CHANNELS) as? ArrayList<Channel> ?: arrayListOf())
+        currentIndex = intent.getIntExtra(EXTRA_INDEX, 0).coerceIn(0, (playlist.size - 1).coerceAtLeast(0))
+
+        if (playlist.isEmpty()) {
+            // 兜底：老调用方式只给单个地址
+            intent.getStringArrayListExtra(EXTRA_URLS)
+                ?.filter { it.isNotBlank() }
+                ?.let { urls.addAll(it) }
+            if (urls.isEmpty()) {
+                intent.getStringExtra(EXTRA_URL)?.takeIf { it.isNotBlank() }?.let { urls.add(it) }
+            }
+            title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
+            url = urls.firstOrNull().orEmpty()
+            if (url.isEmpty()) { finish(); return }
+        } else {
+            loadChannel(playlist[currentIndex])
         }
 
         setContentView(R.layout.activity_player)
@@ -172,6 +192,7 @@ class PlayerActivity : Activity() {
                     }, 1500)
                     return
                 }
+                // 这个台的所有备用源都失败：提示但不阻塞，仍可从菜单/下一个台选别的台
                 errorView.visibility = View.VISIBLE
                 errorView.text = buildString {
                     append("播放失败\n")
@@ -183,8 +204,7 @@ class PlayerActivity : Activity() {
                     } else {
                         append("\n\n这类公开直播源经常改地址或只对某些地区开放，换个台试试；\n如果经常失败，说明该源已经失效。")
                     }
-                    append("\n\n最后尝试的地址：")
-                    append(url)
+                    append("\n\n可从「频道列表」换一个台，或按「下一个台」继续切。")
                 }
                 showControls(autoHide = false)
             }
@@ -205,7 +225,60 @@ class PlayerActivity : Activity() {
     override fun onDestroy() {
         super.onDestroy()
         handler.removeCallbacksAndMessages(null)
+        menuDialog?.dismiss()
         if (::player.isInitialized) player.release()
+    }
+
+    // ---------------- 频道 / 切台 ----------------
+
+    private fun loadChannel(channel: Channel) {
+        urls.clear()
+        urls.addAll(channel.allUrls)
+        urlIndex = 0
+        title = ChannelNames.display(channel.name)
+        url = urls.firstOrNull().orEmpty()
+    }
+
+    private fun switchTo(index: Int) {
+        if (playlist.isEmpty()) return
+        currentIndex = ((index % playlist.size) + playlist.size) % playlist.size
+        loadChannel(playlist[currentIndex])
+        retryCount = 0
+        errorView.visibility = View.GONE
+        pendingResumeMs = 0L
+        playCurrent()
+        showControls(autoHide = false)
+    }
+
+    private fun nextChannel() = switchTo(currentIndex + 1)
+
+    private fun openChannelMenu() {
+        if (playlist.isEmpty()) {
+            toast("清单为空")
+            return
+        }
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_channel_menu, null)
+        val list = view.findViewById<RecyclerView>(R.id.menu_list)
+        list.layoutManager = LinearLayoutManager(this)
+        menuAdapter = MenuAdapter(playlist, currentIndex) { idx ->
+            switchTo(idx)
+            menuDialog?.dismiss()
+        }
+        list.adapter = menuAdapter
+        val startPos = menuAdapter?.rowPositionOf(currentIndex) ?: 0
+
+        menuDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.player_menu_title)
+            .setView(view)
+            .setOnDismissListener { menuDialog = null; menuAdapter = null }
+            .create()
+        menuDialog?.setOnShowListener {
+            list.post {
+                list.scrollToPosition(startPos)
+                list.findViewHolderForAdapterPosition(startPos)?.itemView?.requestFocus()
+            }
+        }
+        menuDialog?.show()
     }
 
     // ---------------- 控件 ----------------
@@ -240,6 +313,14 @@ class PlayerActivity : Activity() {
         }
         aspectButton.setOnClickListener {
             cycleAspect()
+            showControls()
+        }
+        findViewById<View>(R.id.btn_next_channel).setOnClickListener {
+            nextChannel()
+            showControls()
+        }
+        findViewById<View>(R.id.btn_channel_list).setOnClickListener {
+            openChannelMenu()
             showControls()
         }
 
@@ -390,6 +471,14 @@ class PlayerActivity : Activity() {
     // ---------------- 遥控器 ----------------
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (menuDialog?.isShowing == true) {
+            // 菜单打开时：返回键关闭菜单，其余方向/确认交给菜单列表处理
+            if (keyCode == KeyEvent.KEYCODE_BACK) {
+                menuDialog?.dismiss()
+                return true
+            }
+            return super.onKeyDown(keyCode, event)
+        }
         if (!::player.isInitialized) return super.onKeyDown(keyCode, event)
         val focus = currentFocus
         val focusId = focus?.id ?: 0
@@ -410,12 +499,8 @@ class PlayerActivity : Activity() {
             KeyEvent.KEYCODE_ENTER,
             KeyEvent.KEYCODE_NUMPAD_ENTER -> {
                 if (onActionButton) return super.onKeyDown(keyCode, event)
-                if (!controlsVisible) {
-                    showControls()
-                } else {
-                    togglePlay()
-                    scheduleHide()
-                }
+                // 核心交互：播放中按确认键弹出节目/频道清单，直接选台
+                openChannelMenu()
                 return true
             }
 
@@ -484,19 +569,115 @@ class PlayerActivity : Activity() {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
+    /** 节目菜单列表：按分区分组，头部 + 频道行，当前台高亮 */
+    private class MenuAdapter(
+        private val channels: List<Channel>,
+        private val current: Int,
+        private val onClick: (Int) -> Unit
+    ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+
+        companion object {
+            const val TYPE_HEADER = 0
+            const val TYPE_CHANNEL = 1
+        }
+
+        private class Row(val section: String?, val channel: Channel?, val playlistIndex: Int)
+
+        private class HeaderHolder(view: View) : RecyclerView.ViewHolder(view) {
+            val title: TextView = view.findViewById(R.id.section_title)
+            val count: TextView = view.findViewById(R.id.section_count)
+        }
+
+        private class ChannelHolder(view: View) : RecyclerView.ViewHolder(view) {
+            val dot: View = view.findViewById(R.id.menu_current_dot)
+            val name: TextView = view.findViewById(R.id.menu_channel_name)
+            val group: TextView = view.findViewById(R.id.menu_channel_group)
+            val badge: TextView = view.findViewById(R.id.menu_channel_badge)
+        }
+
+        private val rows = ArrayList<Row>()
+
+        init {
+            channels.groupBy { ChannelNames.section(it) }
+                .entries
+                .sortedBy { ChannelNames.sectionRank(it.key) }
+                .forEach { (section, items) ->
+                    rows.add(Row(section, null, -1))
+                    items.sortedWith(
+                        compareByDescending<Channel> { Quality.of(it).rank }
+                            .thenBy { ChannelNames.display(it.name) }
+                    ).forEach { ch ->
+                        val idx = channels.indexOf(ch)
+                        rows.add(Row(section, ch, idx))
+                    }
+                }
+        }
+
+        override fun getItemCount(): Int = rows.size
+
+        /** 清单序号 -> 列表行号（含分区标题行） */
+        fun rowPositionOf(playlistIndex: Int): Int {
+            rows.forEachIndexed { i, r -> if (r.playlistIndex == playlistIndex) return i }
+            return 0
+        }
+
+        override fun getItemViewType(position: Int): Int =
+            if (rows[position].channel == null) TYPE_HEADER else TYPE_CHANNEL
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val inflater = LayoutInflater.from(parent.context)
+            return if (viewType == TYPE_HEADER) {
+                HeaderHolder(inflater.inflate(R.layout.item_section_header, parent, false))
+            } else {
+                ChannelHolder(inflater.inflate(R.layout.item_menu_channel, parent, false))
+            }
+        }
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            val row = rows[position]
+            when (holder) {
+                is HeaderHolder -> {
+                    holder.title.text = row.section
+                    val count = rows.count { it.channel != null && it.section == row.section }
+                    holder.count.text = "$count 个频道"
+                }
+                is ChannelHolder -> {
+                    val ch = row.channel ?: return
+                    val isCurrent = row.playlistIndex == current
+                    holder.name.text = ChannelNames.display(ch.name)
+                    holder.group.text = ChannelNames.section(ch)
+                    val level = Quality.of(ch)
+                    if (level == Quality.Level.UNKNOWN) {
+                        holder.badge.visibility = View.GONE
+                    } else {
+                        holder.badge.visibility = View.VISIBLE
+                        holder.badge.text = level.label
+                    }
+                    holder.dot.visibility = if (isCurrent) View.VISIBLE else View.GONE
+                    holder.itemView.isSelected = isCurrent
+                    holder.itemView.setOnClickListener { onClick(row.playlistIndex) }
+                }
+            }
+        }
+    }
+
     companion object {
         private const val EXTRA_URL = "extra_url"
         private const val EXTRA_URLS = "extra_urls"
         private const val EXTRA_TITLE = "extra_title"
+        private const val EXTRA_CHANNELS = "extra_channels"
+        private const val EXTRA_INDEX = "extra_index"
         private const val SEEK_STEP_MS = 10_000L
         private const val UA =
             "Mozilla/5.0 (Linux; Android 9; SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
 
-        fun start(context: Context, channel: Channel) {
+        fun start(context: Context, channel: Channel, playlist: List<Channel>, index: Int) {
             val intent = Intent(context, PlayerActivity::class.java).apply {
                 putExtra(EXTRA_URL, channel.url)
                 putStringArrayListExtra(EXTRA_URLS, ArrayList(channel.allUrls))
-                putExtra(EXTRA_TITLE, com.cinebox.tv.data.ChannelNames.display(channel.name))
+                putExtra(EXTRA_TITLE, ChannelNames.display(channel.name))
+                putExtra(EXTRA_CHANNELS, ArrayList(playlist))
+                putExtra(EXTRA_INDEX, index)
             }
             context.startActivity(intent)
         }
