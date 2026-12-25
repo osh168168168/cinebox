@@ -17,6 +17,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.cinebox.tv.data.Channel
 import com.cinebox.tv.data.ChannelNames
 import com.cinebox.tv.data.HistoryStore
+import com.cinebox.tv.data.MaintainService
+import com.cinebox.tv.data.MaintainStore
+import com.cinebox.tv.data.MaintenanceScheduler
 import com.cinebox.tv.data.PlaylistRepository
 import com.cinebox.tv.data.Quality
 import com.cinebox.tv.data.SettingsStore
@@ -31,6 +34,7 @@ class MainActivity : Activity() {
     private lateinit var sourceStore: SourceStore
     private lateinit var historyStore: HistoryStore
     private lateinit var settings: SettingsStore
+    private lateinit var maintainStore: MaintainStore
 
     private lateinit var pageLibrary: View
     private lateinit var pageSources: View
@@ -57,13 +61,19 @@ class MainActivity : Activity() {
     private lateinit var navDivider: View
     private lateinit var navToggle: TextView
     private var navOpen = false
-    private var selectedSection: String? = null
+    // 启动默认落在卫视频道分组（不是央视、也不是全部平铺）；清单里没有卫视时自动退回全部
+    private var selectedSection: String? = ChannelNames.SEC_SAT
+
+    // 冷启动只自动进播放态一次：优先续播上次频道，否则挑一个卫视台
+    private var autoplayStarted = false
     private var currentSource: Source? = null
     private var channels: List<Channel> = emptyList()
     private var onlyHd = false   // 由设置里「只看高清」初始化
     private val counts = HashMap<String, Int>()
     /** 上次播放的频道地址：从播放器返回时回到该条目的位置 */
     private var lastPlayedUrl: String? = null
+    /** 从播放器主页面板跳过来时要直达的页面；消费一次后清空 */
+    private var pendingTargetPage: Int? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -101,31 +111,105 @@ class MainActivity : Activity() {
 
         libraryStatus.text = ""
         emptyState.visibility = View.VISIBLE
-        currentSource?.let { load(it, force = false, takeFocus = false) } ?: run {
-            emptyDesc.text = getString(R.string.empty_library_desc)
-        }
 
         navLibrary.requestFocus()
-        maybeAutoRefresh()
+        startInitialLoad(sources)
         autoUpdateOnLaunch()
+        // 排每日维护任务；排不上就置 degrade，界面如实显示退化状态
+        if (maintainStore.enabled) MaintenanceScheduler.schedule(this)
         handleShareIntent(intent)
+        pendingTargetPage = targetPageFromIntent(intent)
+        clearCrashIfVersionChanged()
+        showLastCrashIfAny()
+    }
+
+    /**
+     * 启动时的加载只做一次：要么「自动刷新」真正重拉网络，要么普通加载（可能命中本地缓存）。
+     * 以前这两条路会同时跑，并发拉两遍、渲染两遍，是启动阶段最不该有的竞态。
+     */
+    private fun startInitialLoad(sources: List<Source>) {
+        if (sources.isEmpty()) {
+            emptyDesc.text = getString(R.string.empty_library_desc)
+            return
+        }
+        val now = System.currentTimeMillis()
+        val last = settings.lastAutoRefresh
+        val due = settings.autoRefresh && (last <= 0L || now - last >= AUTO_REFRESH_MIN_GAP_MS)
+        if (due) {
+            settings.lastAutoRefresh = now
+            currentSource?.let { libraryStatus.text = "正在加载「${it.name}」…" }
+            refreshAllSources(silent = true)
+        } else {
+            val source = currentSource
+            if (source == null) {
+                emptyDesc.text = getString(R.string.empty_library_desc)
+            } else {
+                load(source, force = false, takeFocus = false)
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         handleShareIntent(intent)
+        if (intent != null) {
+            setIntent(intent)
+            pendingTargetPage = targetPageFromIntent(intent)
+        }
     }
 
     override fun onResume() {
         super.onResume()
         // 从播放器回来时，刷新一下列表上的状态（例如进度变化），并回到上次播放的条目
         refreshSourcesPage()
-        restoreLastPlayed()
+        val target = pendingTargetPage
+        if (target != null) {
+            // 播放器主页面板直达：落到指定页面并把焦点交给它，不再回滚到上次播放条目
+            pendingTargetPage = null
+            showPage(target, takeFocus = true)
+        } else {
+            restoreLastPlayed()
+        }
+        // 从「允许安装未知应用」设置页回来时，继续没做完的安装
+        ApkInstaller.resumePending(
+            this,
+            onState = { msg -> updateInstallState(msg) },
+            onManual = { path, fileName, reason -> showManualInstall(path, fileName, reason) }
+        )
+        // 后台定时被 ROM 限制时，靠前台补做：距上次维护超过 24 小时就补一轮
+        seedUpstreamIfNeeded()
+        MaintenanceScheduler.maybeRunFallback(this)
+        runCatching {
+            runCatching { findViewById<TextView>(R.id.maintain_info)?.text = MaintainService.statusText(this) }
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        ApkInstaller.detachListener()
+    }
+
+    /** 安装过程的状态回显：写在「检查结果」那行 + 顶部 Toast（不动「当前版本」行） */
+    private fun updateInstallState(text: String) {
+        runOnUiThread {
+            runCatching {
+                findViewById<TextView>(R.id.update_result)?.let {
+                    it.text = text
+                    it.setTextColor(resources.getColor(R.color.text_secondary))
+                }
+            }
+            toast(text)
+        }
+    }
+
+    /** 解析跳转目标页：非法/缺失值按无目标处理，留在当前页 */
+    private fun targetPageFromIntent(intent: Intent?): Int? {
+        val v = intent?.getIntExtra(EXTRA_TARGET_PAGE, -1) ?: return null
+        return if (v in PAGE_LIBRARY..PAGE_SETTINGS) v else null
     }
 
     /** 回到上次播放的频道条目：优先取播放器最近一条历史记录，再退回本次进入时的条目，滚动到位并聚焦 */
-    private fun restoreLastPlayed() {
-        val url = historyStore.recent(1).firstOrNull()?.url ?: lastPlayedUrl ?: return
+    private fun restoreLastPlayed() {        val url = historyStore.recent(1).firstOrNull()?.url ?: lastPlayedUrl ?: return
         val ch = channels.firstOrNull { it.url == url } ?: return
         val pos = channelAdapter.positionOf(ch)
         if (pos < 0) return
@@ -243,7 +327,11 @@ class MainActivity : Activity() {
     private fun renderChannels() {
         val list = visibleChannels()
         channelAdapter.submit(list, withHeader = selectedSection == null)
-        renderSections()
+        // 分区条是动态建的，出问题也不能把整个列表带崩
+        runCatching { renderSections() }.onFailure { t ->
+            CrashLog.save(application as android.app.Application, Thread.currentThread(), t)
+            libraryStatus.text = "分区列出错：${t.javaClass.simpleName}: ${t.message}"
+        }
 
         emptyState.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         if (list.isEmpty()) {
@@ -391,13 +479,56 @@ class MainActivity : Activity() {
         rowClear.setOnClickListener { confirmClearHistory() }
         TvFocus.attach(rowClear)
 
+        // ---- 源自动维护 ----
+        maintainStore = MaintainStore(this)
+        val rowMaintain = findViewById<View>(R.id.row_maintain)
+        val maintainState = findViewById<TextView>(R.id.maintain_state)
+        val maintainInfo = findViewById<TextView>(R.id.maintain_info)
+        refreshMaintainUi(maintainState, maintainInfo)
+        rowMaintain.setOnClickListener {
+            maintainStore.enabled = !maintainStore.enabled
+            if (maintainStore.enabled) {
+                MaintenanceScheduler.schedule(this)
+            } else {
+                MaintenanceScheduler.cancel(this)
+            }
+            refreshMaintainUi(maintainState, maintainInfo)
+        }
+        TvFocus.attach(rowMaintain)
+
+        val rowUpstream = findViewById<View>(R.id.row_upstream)
+        rowUpstream.setOnClickListener { showUpstreamDialog(maintainInfo) }
+        TvFocus.attach(rowUpstream)
+        findViewById<TextView>(R.id.upstream_state)?.let { tv ->
+            val n = maintainStore.upstreams.size
+            tv.text = if (n == 0) getString(R.string.settings_upstream_desc)
+            else "$n 个上游清单，点击编辑"
+        }
+
         val rowUpdate = findViewById<View>(R.id.row_update)
         val updateState = findViewById<TextView>(R.id.update_state)
-        updateState.text = "v" + UpdateChecker.currentName(this)
+        val updateResult = findViewById<TextView>(R.id.update_result)
+        // 「当前版本」和「检查结果」分两行，版本号不再被当成检查结果
+        // 1.9.4 为在线更新验证版：版本行加可见标记，便于一眼确认装的是新包
+        updateState.text = "当前版本 v" + UpdateChecker.currentName(this) + "（在线更新验证版）"
         TvFocus.attach(rowUpdate)
-        rowUpdate.setOnClickListener {
-            updateState.text = "检查中…"
-            checkUpdate(manual = true) { text -> updateState.text = text }
+        val doCheck = {
+            updateResult.setTextColor(resources.getColor(R.color.text_secondary))
+            updateResult.text = "检查中…（最多等 12 秒）"
+            checkUpdate { text, ok ->
+                updateResult.setTextColor(
+                    resources.getColor(if (ok) R.color.accent else R.color.text_secondary)
+                )
+                updateResult.text = text
+            }
+        }
+        rowUpdate.setOnClickListener { doCheck() }
+
+        // 独立的「重新检查」入口：不必重开电视，也不用把整张卡片当按钮
+        val rowRecheck = findViewById<View>(R.id.row_recheck)
+        if (rowRecheck != null) {
+            TvFocus.attach(rowRecheck)
+            rowRecheck.setOnClickListener { doCheck() }
         }
 
         findViewById<TextView>(R.id.about_version).text = buildString {
@@ -412,51 +543,133 @@ class MainActivity : Activity() {
     private fun autoUpdateOnLaunch() {
         val root = findViewById<View>(R.id.page_library)
         root.postDelayed({
-            UpdateChecker.fetch { info ->
-                if (info == null) return@fetch
-                if (info.versionCode <= UpdateChecker.currentCode(this)) return@fetch
-                runOnUiThread { startDownload(info) }
+            UpdateChecker.fetchDetailed { out ->
+                val info = out.info
+                val result = findViewById<TextView>(R.id.update_result) ?: return@fetchDetailed
+                runOnUiThread {
+                    when {
+                        info == null -> {
+                            // 自动检查失败也如实写在设置页，但不用弹窗打扰
+                            result.text = "自动检查失败：${out.describe()}"
+                            result.setTextColor(resources.getColor(R.color.text_secondary))
+                        }
+                        info.versionCode > UpdateChecker.currentCode(this) -> {
+                            result.text = "发现 v${info.versionName}（来源 ${out.source}），正在后台下载…"
+                            result.setTextColor(resources.getColor(R.color.accent))
+                            startDownload(info)
+                        }
+                        else -> {
+                            result.text = "已是最新（检查到 v${info.versionName}，来源 ${out.source}）"
+                            result.setTextColor(resources.getColor(R.color.text_secondary))
+                        }
+                    }
+                }
             }
         }, 2500)
     }
 
     private fun startDownload(info: UpdateChecker.Info) {
-        toast("发现新版本 v${info.versionName}，正在后台下载…")
+        toast("发现新版本 v${info.versionName}，正在下载…")
+        setUpdateTitle("下载更新包")
+        val result = runCatching { findViewById<TextView>(R.id.update_result) }.getOrNull()
         UpdateChecker.download(
             this,
             info,
             { p ->
-                if (p == 50) runOnUiThread { toast("更新下载中…50%") }
+                // 下载进度百分比直接写在设置页那一行
+                if (p >= 0 && p % 5 == 0) runOnUiThread {
+                    toast("更新下载中…$p%")
+                }
+                runOnUiThread {
+                    runCatching {
+                        result?.text = if (p >= 0) "正在下载更新 $p%" else "正在下载更新…"
+                        result?.setTextColor(resources.getColor(R.color.accent))
+                    }
+                }
             }
-        ) { file ->
+        ) { apk, error ->
             runOnUiThread {
-                if (file == null) {
+                if (apk == null) {
+                    val msg = "下载失败：${error ?: "未知原因"}"
                     toast("更新下载失败，稍后可在设置里重试")
+                    runCatching {
+                        result?.text = msg
+                        result?.setTextColor(resources.getColor(R.color.text_secondary))
+                    }
                     return@runOnUiThread
                 }
-                try {
-                    UpdateChecker.install(this, file)
-                    toast("下载完成，按一下「安装」就更新好了")
-                } catch (e: Exception) {
-                    toast("系统没让调起安装器，请检查「安装未知应用」权限")
+                runCatching {
+                    result?.text = "安装包已下载到 ${apk.displayPath}"
+                    result?.setTextColor(resources.getColor(R.color.accent))
                 }
+                ApkInstaller.install(
+                    this,
+                    apk,
+                    onState = { msg ->
+                        updateInstallState(msg)
+                        runCatching {
+                            result?.text = msg
+                            result?.setTextColor(resources.getColor(R.color.text_secondary))
+                        }
+                    },
+                    onManual = { path, fileName, reason -> showManualInstall(path, fileName, reason) }
+                )
             }
         }
     }
 
-    /** 手动检查：有新版本直接下载安装，没有则回显"已是最新" */
-    private fun checkUpdate(manual: Boolean, state: (String) -> Unit) {
-        UpdateChecker.fetch { info ->
+    /** 检测/下载到新版本时，把入口标题改成「下载更新包」，不再承诺自动安装 */
+    private fun setUpdateTitle(text: String) {
+        runCatching {
+            findViewById<TextView>(R.id.row_update_title)?.text = text
+        }
+    }
+
+    /**
+     * 手动安装指引：这台 ROM 把本包拉黑、且不一定有安装界面可用，
+     * 所以必须把「包在哪、怎么装」用大字摊在屏幕上，而不是一个一闪而过的 Toast。
+     */
+    private fun showManualInstall(path: String, fileName: String, reason: String) {
+        if (isFinishing || isDestroyed) return
+        runCatching { findViewById<TextView>(R.id.update_result)?.text = "安装包已下载到 $path" }
+        val view = layoutInflater.inflate(R.layout.dialog_manual_install, null)
+        view.findViewById<TextView>(R.id.manual_path).text = path
+        view.findViewById<TextView>(R.id.manual_hint).text =
+            "请打开电视的「文件管理」，进入 Download 文件夹，点 $fileName 安装。"
+        view.findViewById<TextView>(R.id.manual_reason).text =
+            if (reason.isBlank()) "" else "（系统未弹出安装界面：$reason）"
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setView(view)
+            .setPositiveButton("知道了", null)
+            .create()
+        dialog.setOnShowListener {
+            runCatching {
+                dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+                dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+                    ?.setTextColor(resources.getColor(R.color.accent_cyan))
+            }
+        }
+        dialog.show()
+        runCatching {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.requestFocus()
+        }
+    }
+
+    /** 手动检查：有新版本直接下载安装，没有则回显"已是最新"，失败则给具体原因 */
+    private fun checkUpdate(state: (String, Boolean) -> Unit) {
+        UpdateChecker.fetchDetailed { out ->
             runOnUiThread {
+                val info = out.info
                 if (info == null) {
-                    state(if (manual) "检查失败，稍后再试" else "v" + UpdateChecker.currentName(this))
+                    // 检查失败必须说清楚原因，不能只显示当前版本号让人以为没新版本
+                    state(out.describe(), false)
                     return@runOnUiThread
                 }
                 if (info.versionCode > UpdateChecker.currentCode(this)) {
-                    state("发现 v${info.versionName}")
+                    state("发现 v${info.versionName}（来源 ${out.source}），开始下载…", true)
                     startDownload(info)
                 } else {
-                    state("已是最新")
+                    state("已是最新（检查到 v${info.versionName}，来源 ${out.source}）", true)
                 }
             }
         }
@@ -505,7 +718,8 @@ class MainActivity : Activity() {
         takeFocus: Boolean
     ) {
         currentSource = source
-        channels = result.channels
+        // 过一遍自动维护：合并自动抓到的频道、按健康度重排地址、标记暂不可用
+        channels = MaintainService.decorate(this, result.channels)
         counts[source.id] = result.channels.size
         settings.lastSourceId = source.id
 
@@ -521,11 +735,19 @@ class MainActivity : Activity() {
         if (result.channels.isEmpty() && result.error != null) {
             emptyDesc.text = "加载失败：${result.error}\n可以到「订阅源」按「刷新」重试"
         }
-        renderChannels()
-        if (result.channels.isNotEmpty() && takeFocus && currentPage == PAGE_LIBRARY) {
-            grid.requestFocus()
+        // 渲染失败不能连累整个 App：记下堆栈并把异常摊在界面上，方便定位
+        try {
+            renderChannels()
+            if (result.channels.isNotEmpty() && takeFocus && currentPage == PAGE_LIBRARY) {
+                grid.requestFocus()
+            }
+            refreshSourcesPage()
+            autoPlayEntryChannel()
+        } catch (t: Throwable) {
+            CrashLog.save(application as android.app.Application, Thread.currentThread(), t)
+            libraryStatus.text = "显示频道列表出错：${t.javaClass.simpleName}: ${t.message}"
+            showErrorDialog("显示频道列表出错", t)
         }
-        refreshSourcesPage()
     }
 
     private fun refreshSourcesPage() {
@@ -578,28 +800,13 @@ class MainActivity : Activity() {
                             append(" 个条目")
                             if (result.error != null) append("  ·  ").append(result.error)
                         }
+                        // 冷启动走自动刷新这条路时，就绪后同样直接进播放，不先停在媒体库
+                        autoPlayEntryChannel()
                     }
                     refreshSourcesPage()
                 }
             }
         }
-    }
-
-    /**
-     * 每天自动更新一次订阅清单：
-     * 每次打开 App 检查一次，距上次自动刷新满 24 小时就静默重拉所有源。
-     * 这样云端每晚巡检更新的清单，第二天打开就能自动拿到，不用手动点刷新。
-     */
-    private fun maybeAutoRefresh() {
-        if (!settings.autoRefresh) return
-        if (sourceStore.all().isEmpty()) return
-        val now = System.currentTimeMillis()
-        val last = settings.lastAutoRefresh
-        // 每次开机都静默拉一次最新清单（10 分钟内重复启动不重复拉）
-        if (last > 0L && now - last < 10 * 60 * 1000L) return
-        settings.lastAutoRefresh = now
-        refreshAllSources(silent = true)
-        libraryStatus.text = "正在自动更新订阅清单…"
     }
 
     private fun openChannel(channel: Channel) {
@@ -611,11 +818,30 @@ class MainActivity : Activity() {
             toast("这个条目不是可播放的地址")
             return
         }
-        val list = visibleChannels()
+        // 播放器选单与切台按完整清单分组，避免只带当前分区导致分类栏缺失
+        enterPlayer(channel, channels)
+    }
+
+    private fun enterPlayer(channel: Channel, list: List<Channel>) {
         val index = list.indexOfFirst { it.url == channel.url && it.name == channel.name }
             .let { if (it < 0) 0 else it }
         lastPlayedUrl = channel.url
         PlayerActivity.start(this, channel, list, index)
+    }
+
+    /** 冷启动自动进播放态：优先续播上次频道，否则挑第一个卫视台；只触发一次 */
+    private fun autoPlayEntryChannel() {
+        if (autoplayStarted) return
+        if (channels.isEmpty()) return
+        autoplayStarted = true
+        val historyUrl = historyStore.recent(1).firstOrNull()?.url
+        val target = channels.firstOrNull { it.url == historyUrl }
+            ?: channels.firstOrNull { ChannelNames.section(it) == ChannelNames.SEC_SAT }
+            ?: channels.firstOrNull()
+        if (target == null) return
+        window.decorView.post {
+            if (!isFinishing && !isDestroyed) enterPlayer(target, channels)
+        }
     }
 
     // ---------------- 添加 / 删除源 ----------------
@@ -764,16 +990,143 @@ class MainActivity : Activity() {
     private fun firstUrl(text: String): String? =
         Regex("""https?://[^\s"')<>]+""").find(text)?.value
 
+    // ---------------- 源自动维护 ----------------
+
+    private fun refreshMaintainUi(state: TextView, info: TextView) {
+        val on = maintainStore.enabled
+        state.text = if (on) "开启" else "关闭"
+        state.setTextColor(resources.getColor(if (on) R.color.accent else R.color.text_secondary))
+        info.text = MaintainService.statusText(this)
+        findViewById<TextView>(R.id.upstream_state)?.let { tv ->
+            val n = maintainStore.upstreams.size
+            tv.text = if (n == 0) getString(R.string.settings_upstream_desc) else "$n 个上游清单，点击编辑"
+        }
+    }
+
+    /** 上游清单地址编辑：一行一个，保存后立即生效 */
+    private fun showUpstreamDialog(info: TextView) {
+        val density = resources.displayMetrics.density
+        val edit = android.widget.EditText(this).apply {
+            setText(maintainStore.upstreams.joinToString("\n"))
+            setTextColor(resources.getColor(R.color.text_primary))
+            setHint("https://…/playlist.m3u")
+            setHintTextColor(resources.getColor(R.color.text_secondary))
+            setPadding((16 * density).toInt(), (12 * density).toInt(), (16 * density).toInt(), (12 * density).toInt())
+            minLines = 5
+            gravity = android.view.Gravity.TOP or android.view.Gravity.START
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        }
+        val wrapper = android.widget.FrameLayout(this).apply {
+            setPadding((12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt())
+            addView(
+                edit,
+                android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle(getString(R.string.settings_upstream))
+            .setView(wrapper)
+            .setPositiveButton("保存") { _, _ ->
+                val list = edit.text.toString()
+                    .split('\n', ',', ' ')
+                    .map { it.trim() }
+                    .filter { it.startsWith("http") }
+                maintainStore.upstreams = list
+                maintainStore.upstreamSeeded = true
+                toast("已保存 ${list.size} 个上游清单，下次维护时生效")
+                refreshMaintainUi(findViewById(R.id.maintain_state), info)
+            }
+            .setNegativeButton("取消", null)
+            .setNeutralButton("清空") { _, _ ->
+                maintainStore.upstreams = emptyList()
+                maintainStore.upstreamSeeded = true
+                refreshMaintainUi(findViewById(R.id.maintain_state), info)
+            }
+            .show()
+    }
+
+    /** 首次启用时把当前订阅地址带进上游清单，用户可再增删 */
+    private fun seedUpstreamIfNeeded() {
+        if (maintainStore.upstreamSeeded) return
+        // 还没有可用订阅地址时先不落标记，等真正有源了再带入
+        val url = currentSource?.url?.takeIf { it.isNotBlank() } ?: return
+        maintainStore.upstreamSeeded = true
+        if (maintainStore.upstreams.isEmpty()) maintainStore.upstreams = listOf(url)
+    }
+
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
+    /** 出错时把异常摊在屏幕上（电视上拿不到 logcat，只能靠这个） */
+    private fun showErrorDialog(title: String, error: Throwable) {
+        val sw = java.io.StringWriter()
+        error.printStackTrace(java.io.PrintWriter(sw))
+        val detail = buildString {
+            append(error.javaClass.name).append(": ").append(error.message).append("\n\n")
+            append(sw.toString().lineSequence().take(18).joinToString("\n"))
+            append("\n\n记录文件：\n").append(CrashLog.location(application as android.app.Application))
+        }
+        runCatching {
+            AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(detail)
+                .setPositiveButton("知道了", null)
+                .show()
+        }
+    }
+
+    /**
+     * 覆盖安装或版本号变化时，在读取崩溃日志之前主动清掉旧 crash-last.txt。
+     * 否则 1.9.4 那次被 ROM 拉黑的残留堆栈会一直挂着，每次启动都被旧日志误导成"又崩了"。
+     * 同一版本内再次启动则保留日志，真实崩溃仍然能在下次启动时看到。
+     */
+    private fun clearCrashIfVersionChanged() {
+        runCatching {
+            val app = application as android.app.Application
+            val prefs = getSharedPreferences("cinebox_crash", MODE_PRIVATE)
+            val lastCode = prefs.getInt("last_version_code", -1)
+            val nowCode = UpdateChecker.currentCode(this)
+            if (lastCode != nowCode) {
+                CrashLog.clear(app)
+                prefs.edit().putInt("last_version_code", nowCode).apply()
+            }
+        }
+    }
+
+    /** 上次运行崩过的话，启动时把堆栈直接显示出来 */
+    private fun showLastCrashIfAny() {
+        val app = application as android.app.Application
+        val text = CrashLog.read(app) ?: return
+        CrashLog.clear(app)
+        val detail = buildString {
+            append(text.lineSequence().take(20).joinToString("\n"))
+            append("\n\n记录文件：\n").append(CrashLog.location(app))
+        }
+        runCatching {
+            AlertDialog.Builder(this)
+                .setTitle("上次运行出错了")
+                .setMessage(detail)
+                .setPositiveButton("知道了", null)
+                .show()
+        }
+    }
+
     companion object {
-        private const val PAGE_LIBRARY = 0
-        private const val PAGE_SETTINGS = 2
-        private const val PAGE_SOURCES = 1
+        /** 播放器主页面板跳转主界面时携带的目标页 extra */
+        const val EXTRA_TARGET_PAGE = "extra_target_page"
+        const val PAGE_LIBRARY = 0
+        const val PAGE_SOURCES = 1
+        const val PAGE_SETTINGS = 2
 
         /** 自动刷新订阅的间隔：1 天 */
         private const val DAY_MS = 24L * 60L * 60L * 1000L
+
+        /** 10 分钟内重复启动不重复拉取 */
+        private const val AUTO_REFRESH_MIN_GAP_MS = 10L * 60L * 1000L
     }
 }
