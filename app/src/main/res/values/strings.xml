@@ -45,7 +45,6 @@
     <string name="settings_version">版本</string>
     <string name="settings_auto_refresh">每天自动刷新订阅</string>
     <string name="settings_auto_refresh_desc">打开影匣时，距上次更新满 1 天就自动重新下载订阅清单</string>
-
     <string name="source_scan_add">手机扫码添加</string>
     <string name="scan_title">手机扫码添加订阅源</string>
     <string name="scan_hint">用手机扫这个二维码，打开网页后在上面粘贴清单地址，点「发送到电视」，这里会自动添加。</string>

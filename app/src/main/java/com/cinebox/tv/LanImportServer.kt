@@ -170,7 +170,7 @@ class LanImportServer(private val onUrl: (String) -> Unit) {
         """.trimIndent()
     )
 
-    private fun quick(list: List<Pair<String, String>>): String = list.joinToString(" ") { (name, url) ->
+    private fun quick(list: List<Pair<String, String>>): String = list.joinToString("") { (name, url) ->
         "<button class=\"q\" type=\"button\" onclick=\"document.querySelector('input[name=u]').value='${escape(url)}'\">${escape(name)}</button>"
     }
 

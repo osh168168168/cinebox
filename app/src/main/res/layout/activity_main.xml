@@ -5,61 +5,6 @@
     android:background="@color/bg"
     android:orientation="horizontal">
 
-    <!-- 左侧导航 -->
-    <LinearLayout
-        android:layout_width="230dp"
-        android:layout_height="match_parent"
-        android:background="@color/bg_elevated"
-        android:orientation="vertical"
-        android:paddingLeft="20dp"
-        android:paddingTop="32dp"
-        android:paddingRight="20dp"
-        android:paddingBottom="20dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="CineBox"
-            android:textColor="@color/accent"
-            android:textSize="26sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:layout_marginBottom="28dp"
-            android:text="影匣 · 开源电视播放器"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/nav_library"
-            style="@style/NavButton"
-            android:text="@string/nav_library" />
-
-        <TextView
-            android:id="@+id/nav_sources"
-            style="@style/NavButton"
-            android:text="@string/nav_sources" />
-
-        <TextView
-            android:id="@+id/nav_settings"
-            style="@style/NavButton"
-            android:text="@string/nav_settings" />
-
-        <Space
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
-
-        <TextView
-            android:id="@+id/version_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp" />
-    </LinearLayout>
 
     <!-- 右侧内容 -->
     <FrameLayout
@@ -76,7 +21,21 @@
             android:id="@+id/page_library"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="vertical">
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/section_bar"
+                android:layout_width="150dp"
+                android:layout_height="match_parent"
+                android:layout_marginRight="18dp"
+                android:orientation="vertical"
+                android:paddingTop="6dp" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -161,6 +120,7 @@
                         android:textSize="15sp" />
                 </LinearLayout>
             </FrameLayout>
+            </LinearLayout>
         </LinearLayout>
 
         <!-- 订阅源 -->
@@ -199,6 +159,20 @@
                     android:textSize="15sp" />
 
                 <TextView
+                    android:id="@+id/btn_scan"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginRight="12dp"
+                    android:background="@drawable/bg_button"
+                    android:gravity="center"
+                    android:minWidth="140dp"
+                    android:paddingLeft="20dp"
+                    android:paddingRight="20dp"
+                    android:text="@string/source_scan_add"
+                    android:textColor="@color/accent"
+                    android:textSize="15sp" />
+
+                <TextView
                     android:id="@+id/btn_add"
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
@@ -234,6 +208,9 @@
         </LinearLayout>
 
         <!-- 设置 -->
+
+
+
         <ScrollView
             android:id="@+id/page_settings"
             android:layout_width="match_parent"
@@ -244,7 +221,7 @@
             android:paddingEnd="32dp"
             android:paddingBottom="28dp"
             android:scrollbars="none"
-            android:visibility="gone">
+            android:background="#0FFFFFFF">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -584,6 +561,64 @@
                     android:textSize="13sp" />
 
                 <LinearLayout
+                    android:id="@+id/row_update"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="18dp">
+
+                    <FrameLayout
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_setting_icon">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/nav_settings"
+                            android:src="@drawable/ic_setting_info" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="检查更新"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:text="打开电视时自动检查并下载新版本"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/update_state"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/accent"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_card"
@@ -678,4 +713,82 @@
             </LinearLayout>
         </ScrollView>
     </FrameLayout>
+    <View
+        android:id="@+id/nav_divider"
+        android:layout_width="1dp"
+        android:layout_height="match_parent"
+        android:background="#1FFFFFFF"
+        android:visibility="gone" />
+
+    <!-- 右侧导航（默认收起，点右侧把手展开） -->
+    <LinearLayout
+        android:id="@+id/nav_panel"
+        android:layout_width="230dp"
+        android:layout_height="match_parent"
+        android:background="@color/bg_elevated"
+        android:orientation="vertical"
+        android:paddingLeft="20dp"
+        android:paddingTop="32dp"
+        android:paddingRight="20dp"
+        android:paddingBottom="20dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="CineBox"
+            android:textColor="@color/accent"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="28dp"
+            android:text="影匣 · 开源电视播放器"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/nav_library"
+            style="@style/NavButton"
+            android:text="@string/nav_library" />
+
+        <TextView
+            android:id="@+id/nav_sources"
+            style="@style/NavButton"
+            android:text="@string/nav_sources" />
+
+        <TextView
+            android:id="@+id/nav_settings"
+            style="@style/NavButton"
+            android:text="@string/nav_settings" />
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/version_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+
+
+    <TextView
+        android:id="@+id/btn_nav_toggle"
+        android:layout_width="42dp"
+        android:layout_height="match_parent"
+        android:background="@color/bg_elevated"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="‹"
+        android:textColor="@color/accent"
+        android:textSize="22sp" />
 </LinearLayout>

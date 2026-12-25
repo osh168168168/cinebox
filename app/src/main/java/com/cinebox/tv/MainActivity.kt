@@ -15,6 +15,7 @@ import android.widget.Toast
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.cinebox.tv.data.Channel
+import com.cinebox.tv.data.ChannelNames
 import com.cinebox.tv.data.HistoryStore
 import com.cinebox.tv.data.PlaylistRepository
 import com.cinebox.tv.data.Quality
@@ -51,6 +52,12 @@ class MainActivity : Activity() {
     private lateinit var sourceAdapter: SourceAdapter
 
     private var currentPage = PAGE_LIBRARY
+    private lateinit var sectionBar: android.widget.LinearLayout
+    private lateinit var navPanel: View
+    private lateinit var navDivider: View
+    private lateinit var navToggle: TextView
+    private var navOpen = false
+    private var selectedSection: String? = null
     private var currentSource: Source? = null
     private var channels: List<Channel> = emptyList()
     private var onlyHd = false   // 由设置里「只看高清」初始化
@@ -119,10 +126,14 @@ class MainActivity : Activity() {
         pageLibrary = findViewById(R.id.page_library)
         pageSources = findViewById(R.id.page_sources)
         pageSettings = findViewById(R.id.page_settings)
+        sectionBar = findViewById(R.id.section_bar)
 
         navLibrary = findViewById(R.id.nav_library)
         navSources = findViewById(R.id.nav_sources)
         navSettings = findViewById(R.id.nav_settings)
+        navPanel = findViewById(R.id.nav_panel)
+        navDivider = findViewById(R.id.nav_divider)
+        navToggle = findViewById(R.id.btn_nav_toggle)
 
         grid = findViewById(R.id.grid_channels)
         emptyState = findViewById(R.id.empty_state)
@@ -136,8 +147,43 @@ class MainActivity : Activity() {
     private fun setupNav() {
         navLibrary.setOnClickListener { showPage(PAGE_LIBRARY, takeFocus = true) }
         navSources.setOnClickListener { showPage(PAGE_SOURCES, takeFocus = true) }
-        navSettings.setOnClickListener { showPage(PAGE_SETTINGS, takeFocus = true) }
-        TvFocus.attach(navLibrary, navSources, navSettings)
+        navLibrary.setOnClickListener {
+            showPage(PAGE_LIBRARY, takeFocus = true)
+            closeNav()
+        }
+        navSources.setOnClickListener {
+            showPage(PAGE_SOURCES, takeFocus = true)
+            closeNav()
+        }
+        navSettings.setOnClickListener {
+            showPage(PAGE_SETTINGS, takeFocus = true)
+            closeNav()
+        }
+        navToggle.setOnClickListener { if (navOpen) closeNav() else openNav() }
+        TvFocus.attach(navLibrary, navSources, navSettings, navToggle)
+    }
+
+    // ---------------- 右侧导航抽屉 ----------------
+
+    private fun openNav() {
+        navOpen = true
+        navPanel.visibility = View.VISIBLE
+        navDivider.visibility = View.VISIBLE
+        navToggle.text = "›"
+        navLibrary.requestFocus()
+    }
+
+    private fun closeNav() {
+        if (!navOpen) return
+        navOpen = false
+        navPanel.visibility = View.GONE
+        navDivider.visibility = View.GONE
+        navToggle.text = "‹"
+        when (currentPage) {
+            PAGE_LIBRARY -> if (channelAdapter.itemCount > 0) grid.requestFocus()
+            PAGE_SOURCES -> if (listSources.count > 0) listSources.requestFocus()
+            else -> navToggle.requestFocus()
+        }
     }
 
     private fun setupGrid() {
@@ -161,7 +207,6 @@ class MainActivity : Activity() {
                 (10 * resources.displayMetrics.density).toInt()
             )
         )
-        grid.nextFocusLeftId = R.id.nav_library
 
         // 海报尺寸按实际列宽算，高取 3:2；卡片比例对了图才不会被拉变形
         grid.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
@@ -181,7 +226,6 @@ class MainActivity : Activity() {
             renderChannels()
             if (channelAdapter.itemCount > 0) grid.requestFocus() else btnHdFilter.requestFocus()
         }
-        btnHdFilter.nextFocusLeftId = R.id.nav_library
         TvFocus.attach(btnHdFilter)
         renderHdFilter()
     }
@@ -195,8 +239,11 @@ class MainActivity : Activity() {
 
     /** 媒体库统一出口：所有改动都走这里，过滤与空状态只维护一份逻辑 */
     private fun renderChannels() {
-        val list = if (onlyHd) channels.filter { Quality.isHd(it) } else channels
-        channelAdapter.submit(list)
+        val base = if (onlyHd) channels.filter { Quality.isHd(it) } else channels
+        val section = selectedSection
+        val list = if (section == null) base else base.filter { ChannelNames.section(it) == section }
+        channelAdapter.submit(list, withHeader = section == null)
+        renderSections()
 
         emptyState.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         if (list.isEmpty()) {
@@ -205,6 +252,55 @@ class MainActivity : Activity() {
                 onlyHd -> "这个源里没有标注高清的频道，关掉「只看高清」可以看全部 ${channels.size} 个"
                 else -> getString(R.string.empty_library_desc)
             }
+        }
+    }
+
+    /** 左侧分区竖列：全部 / 央视 / 卫视 / 地方台 / 海南 / 港澳台 / 海外 / 其它 */
+    private fun renderSections() {
+        val counts = LinkedHashMap<String, Int>()
+        channels.forEach {
+            val sec = ChannelNames.section(it)
+            counts[sec] = (counts[sec] ?: 0) + 1
+        }
+        val ordered = counts.keys.sortedBy { ChannelNames.sectionRank(it) }
+        if (selectedSection != null && selectedSection !in ordered) selectedSection = null
+
+        sectionBar.removeAllViews()
+        val entries = ArrayList<Pair<String?, String>>()
+        entries.add(Pair(null, "全部"))
+        ordered.forEach { entries.add(Pair(it, it)) }
+
+        val density = resources.displayMetrics.density
+        entries.forEach { (key, name) ->
+            val active = selectedSection == key
+            val tv = TextView(this)
+            val count = if (key == null) channels.size else (counts[key] ?: 0)
+            tv.text = if (count > 0) "$name $count" else name
+            tv.textSize = 15f
+            tv.setTextColor(resources.getColor(if (active) R.color.accent else R.color.text_primary))
+            tv.gravity = android.view.Gravity.CENTER_VERTICAL
+            tv.setPadding(
+                (16 * density).toInt(), (13 * density).toInt(),
+                (16 * density).toInt(), (13 * density).toInt()
+            )
+            tv.background = resources.getDrawable(
+                if (active) R.drawable.bg_nav_active else R.drawable.bg_nav
+            )
+            tv.isFocusable = true
+            tv.isClickable = true
+            val lp = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            lp.bottomMargin = (8 * density).toInt()
+            tv.layoutParams = lp
+            tv.setOnClickListener {
+                selectedSection = key
+                renderChannels()
+                if (channelAdapter.itemCount > 0) grid.requestFocus()
+            }
+            TvFocus.attach(tv)
+            sectionBar.addView(tv)
         }
     }
 
@@ -218,17 +314,14 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.btn_add).apply {
             setOnClickListener { showAddSourceDialog(null) }
             TvFocus.attach(this)
-            nextFocusLeftId = R.id.nav_sources
         }
         findViewById<View>(R.id.btn_scan).apply {
             setOnClickListener { showScanDialog() }
             TvFocus.attach(this)
-            nextFocusLeftId = R.id.nav_sources
         }
         findViewById<View>(R.id.btn_refresh).apply {
             setOnClickListener { refreshAllSources() }
             TvFocus.attach(this)
-            nextFocusLeftId = R.id.nav_sources
         }
     }
 
@@ -248,7 +341,6 @@ class MainActivity : Activity() {
             settings.autoResume = !settings.autoResume
             paint(resumeState, settings.autoResume)
         }
-        rowResume.nextFocusLeftId = R.id.nav_settings
         TvFocus.attach(rowResume)
 
         val rowHd = findViewById<View>(R.id.row_hd)
@@ -261,7 +353,6 @@ class MainActivity : Activity() {
             renderHdFilter()
             renderChannels()
         }
-        rowHd.nextFocusLeftId = R.id.nav_settings
         TvFocus.attach(rowHd)
 
         val rowRefreshAll = findViewById<View>(R.id.row_refresh_all)
@@ -269,7 +360,6 @@ class MainActivity : Activity() {
             refreshAllSources()
             showPage(PAGE_LIBRARY, takeFocus = false)
         }
-        rowRefreshAll.nextFocusLeftId = R.id.nav_settings
         TvFocus.attach(rowRefreshAll)
 
         val rowAutoRefresh = findViewById<View>(R.id.row_auto_refresh)
@@ -279,18 +369,15 @@ class MainActivity : Activity() {
             settings.autoRefresh = !settings.autoRefresh
             paint(autoRefreshState, settings.autoRefresh)
         }
-        rowAutoRefresh.nextFocusLeftId = R.id.nav_settings
         TvFocus.attach(rowAutoRefresh)
 
         val rowClear = findViewById<View>(R.id.row_clear_history)
         rowClear.setOnClickListener { confirmClearHistory() }
-        rowClear.nextFocusLeftId = R.id.nav_settings
         TvFocus.attach(rowClear)
 
         val rowUpdate = findViewById<View>(R.id.row_update)
         val updateState = findViewById<TextView>(R.id.update_state)
         updateState.text = "v" + UpdateChecker.currentName(this)
-        rowUpdate.nextFocusLeftId = R.id.nav_settings
         TvFocus.attach(rowUpdate)
         rowUpdate.setOnClickListener {
             updateState.text = "检查中…"
@@ -300,6 +387,62 @@ class MainActivity : Activity() {
         findViewById<TextView>(R.id.about_version).text = buildString {
             append("v")
             append(runCatching { BuildConfig.VERSION_NAME }.getOrDefault("1.0.0"))
+        }
+    }
+
+    // ---------------- 版本更新 ----------------
+
+    /** 打开电视就自动检查：有新版本则后台下载并调起安装器 */
+    private fun autoUpdateOnLaunch() {
+        val root = findViewById<View>(R.id.page_library)
+        root.postDelayed({
+            UpdateChecker.fetch { info ->
+                if (info == null) return@fetch
+                if (info.versionCode <= UpdateChecker.currentCode(this)) return@fetch
+                runOnUiThread { startDownload(info) }
+            }
+        }, 2500)
+    }
+
+    private fun startDownload(info: UpdateChecker.Info) {
+        toast("发现新版本 v${info.versionName}，正在后台下载…")
+        UpdateChecker.download(
+            this,
+            info,
+            { p ->
+                if (p == 50) runOnUiThread { toast("更新下载中…50%") }
+            }
+        ) { file ->
+            runOnUiThread {
+                if (file == null) {
+                    toast("更新下载失败，稍后可在设置里重试")
+                    return@runOnUiThread
+                }
+                try {
+                    UpdateChecker.install(this, file)
+                    toast("下载完成，按一下「安装」就更新好了")
+                } catch (e: Exception) {
+                    toast("系统没让调起安装器，请检查「安装未知应用」权限")
+                }
+            }
+        }
+    }
+
+    /** 手动检查：有新版本直接下载安装，没有则回显"已是最新" */
+    private fun checkUpdate(manual: Boolean, state: (String) -> Unit) {
+        UpdateChecker.fetch { info ->
+            runOnUiThread {
+                if (info == null) {
+                    state(if (manual) "检查失败，稍后再试" else "v" + UpdateChecker.currentName(this))
+                    return@runOnUiThread
+                }
+                if (info.versionCode > UpdateChecker.currentCode(this)) {
+                    state("发现 v${info.versionName}")
+                    startDownload(info)
+                } else {
+                    state("已是最新")
+                }
+            }
         }
     }
 
@@ -436,7 +579,8 @@ class MainActivity : Activity() {
         if (sourceStore.all().isEmpty()) return
         val now = System.currentTimeMillis()
         val last = settings.lastAutoRefresh
-        if (last > 0L && now - last < DAY_MS) return
+        // 每次开机都静默拉一次最新清单（10 分钟内重复启动不重复拉）
+        if (last > 0L && now - last < 10 * 60 * 1000L) return
         settings.lastAutoRefresh = now
         refreshAllSources(silent = true)
         libraryStatus.text = "正在自动更新订阅清单…"
@@ -454,7 +598,7 @@ class MainActivity : Activity() {
         PlayerActivity.start(this, channel)
     }
 
-    // ---------------- 手机扫码添加 ----------------
+    // ---------------- 添加 / 删除源 ----------------
 
     /** 手机扫码添加：电视起局域网配置页，展示二维码，手机提交后自动入库。 */
     private fun showScanDialog() {
@@ -503,63 +647,6 @@ class MainActivity : Activity() {
         }
         dialog.show()
     }
-
-    // ---------------- 版本更新 ----------------
-
-    /** 打开电视就自动检查：有新版本则后台下载并调起安装器 */
-    private fun autoUpdateOnLaunch() {
-        findViewById<View>(R.id.page_library).postDelayed({
-            UpdateChecker.fetch { info ->
-                if (info == null) return@fetch
-                if (info.versionCode <= UpdateChecker.currentCode(this)) return@fetch
-                runOnUiThread { startDownload(info) }
-            }
-        }, 2500)
-    }
-
-    private fun startDownload(info: UpdateChecker.Info) {
-        toast("发现新版本 v${info.versionName}，正在后台下载…")
-        UpdateChecker.download(
-            this,
-            info,
-            { p ->
-                if (p == 50) runOnUiThread { toast("更新下载中…50%") }
-            }
-        ) { file ->
-            runOnUiThread {
-                if (file == null) {
-                    toast("更新下载失败，稍后可在设置里重试")
-                    return@runOnUiThread
-                }
-                try {
-                    UpdateChecker.install(this, file)
-                    toast("下载完成，按一下「安装」就更新好了")
-                } catch (e: Exception) {
-                    toast("系统没让调起安装器，请检查「安装未知应用」权限")
-                }
-            }
-        }
-    }
-
-    /** 手动检查：有新版本直接下载安装，没有则回显"已是最新" */
-    private fun checkUpdate(manual: Boolean, state: (String) -> Unit) {
-        UpdateChecker.fetch { info ->
-            runOnUiThread {
-                if (info == null) {
-                    state(if (manual) "检查失败，稍后再试" else "v" + UpdateChecker.currentName(this))
-                    return@runOnUiThread
-                }
-                if (info.versionCode > UpdateChecker.currentCode(this)) {
-                    state("发现 v${info.versionName}")
-                    startDownload(info)
-                } else {
-                    state("已是最新")
-                }
-            }
-        }
-    }
-
-    // ---------------- 添加 / 删除源 ----------------
 
     private fun showAddSourceDialog(prefillUrl: String?) {
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_add_source, null)
@@ -627,7 +714,7 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("清除播放记录")
             .setMessage("会删掉所有续播进度，播放内容和订阅源不受影响。")
-            .setPositiveButton("清除") {
+            .setPositiveButton("清除") { _, _ ->
                 historyStore.clear()
                 toast("播放记录已清除")
             }
@@ -663,8 +750,8 @@ class MainActivity : Activity() {
 
     companion object {
         private const val PAGE_LIBRARY = 0
-        private const val PAGE_SOURCES = 1
         private const val PAGE_SETTINGS = 2
+        private const val PAGE_SOURCES = 1
         private const val GRID_COLUMNS = 5
 
         /** 自动刷新订阅的间隔：1 天 */

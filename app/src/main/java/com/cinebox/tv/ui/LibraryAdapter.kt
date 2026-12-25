@@ -31,13 +31,13 @@ class LibraryAdapter(
     private val rows = ArrayList<Row>()
     private var cardHeight = 0
 
-    fun submit(list: List<Channel>) {
+    fun submit(list: List<Channel>, withHeader: Boolean = true) {
         rows.clear()
         list.groupBy { ChannelNames.section(it) }
             .entries
             .sortedBy { ChannelNames.sectionRank(it.key) }
             .forEach { (section, channels) ->
-                rows.add(Row(section, null))
+                if (withHeader) rows.add(Row(section, null))
                 channels
                     .sortedWith(
                         compareByDescending<Channel> { Quality.of(it).rank }
