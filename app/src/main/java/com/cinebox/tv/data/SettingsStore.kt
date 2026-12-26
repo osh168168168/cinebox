@@ -1,6 +1,7 @@
 package com.cinebox.tv.data
 
 import android.content.Context
+import com.cinebox.tv.audio.AudioGain
 
 /** 应用设置 */
 class SettingsStore(context: Context) {
@@ -30,6 +31,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getString(KEY_LAST_SOURCE, null)
         set(value) = prefs.edit().putString(KEY_LAST_SOURCE, value).apply()
 
+    /** 内置音量增强倍数（1.0x ~ 3.0x），默认 1.6x；由 GainAudioProcessor 做固定增益+软限幅 */
+    var volumeBoost: Float
+        get() = AudioGain.clamp(prefs.getFloat(KEY_VOLUME_BOOST, AudioGain.DEFAULT_GAIN))
+        set(value) = prefs.edit().putFloat(KEY_VOLUME_BOOST, AudioGain.clamp(value)).apply()
+
     companion object {
         private const val PREFS = "cinebox_settings"
         private const val KEY_RESUME = "auto_resume"
@@ -37,5 +43,6 @@ class SettingsStore(context: Context) {
         private const val KEY_LAST_SOURCE = "last_source"
         private const val KEY_AUTO_REFRESH = "auto_refresh"
         private const val KEY_LAST_AUTO_REFRESH = "last_auto_refresh"
+        private const val KEY_VOLUME_BOOST = "volume_boost"
     }
 }
