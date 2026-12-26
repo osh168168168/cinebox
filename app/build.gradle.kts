@@ -1,114 +1,73 @@
 import java.io.File
-import java.util.Properties
 
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+    id("com.android.application") version "8.5.2"
+    id("org.jetbrains.kotlin.android") version "1.9.24"
 }
-
-/**
- * 固定签名证书
- * ---------------------------------------------------------------
- * 为保证「跨版本覆盖升级」不被系统拒绝（INSTALL_FAILED_UPDATE_INCOMPATIBLE），
- * 所有安装包必须用同一张证书签名。证书与密码不进仓库，来源优先级：
- *   1. keystore.properties（本地私有文件，已在 .gitignore 中排除）
- *   2. 环境变量（CI 由 GitHub Actions Secrets 注入）
- * 两者都没有时退回 Android 默认 debug 证书，仅用于本地临时验证。
- */
-val keystorePropsFile = rootProject.file("keystore.properties")
-val keystoreProps = Properties().apply {
-    if (keystorePropsFile.exists()) {
-        keystorePropsFile.inputStream().use { load(it) }
-    }
-}
-
-fun signingValue(propKey: String, envKey: String): String? {
-    val fromProp = keystoreProps.getProperty(propKey)?.trim()
-    if (!fromProp.isNullOrEmpty()) return fromProp
-    val fromEnv = System.getenv(envKey)?.trim()
-    return if (!fromEnv.isNullOrEmpty()) fromEnv else null
-}
-
-val fixedStoreFile = signingValue("storeFile", "CINEBOX_STORE_FILE")
-val fixedStorePassword = signingValue("storePassword", "CINEBOX_STORE_PASSWORD")
-val fixedKeyAlias = signingValue("keyAlias", "CINEBOX_KEY_ALIAS")
-val fixedKeyPassword = signingValue("keyPassword", "CINEBOX_KEY_PASSWORD")
-val hasFixedSigning = !fixedStoreFile.isNullOrEmpty() &&
-        !fixedStorePassword.isNullOrEmpty() &&
-        !fixedKeyAlias.isNullOrEmpty() &&
-        !fixedKeyPassword.isNullOrEmpty()
 
 android {
     namespace = "com.cinebox.tv"
-    compileSdk = 33
+    compileSdk = 34
 
     defaultConfig {
         applicationId = "com.cinebox.tv"
         minSdk = 21
         targetSdk = 33
-        versionCode = 40
-        versionName = "1.9.16"
+        versionCode = 41
+        versionName = "1.9.17"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        vectorDrawables { useSupportLibrary = true }
     }
 
     signingConfigs {
-        if (hasFixedSigning) {
-            create("fixed") {
-                val raw = fixedStoreFile!!
-                storeFile = if (File(raw).isAbsolute) File(raw) else rootProject.file(raw)
-                storePassword = fixedStorePassword
-                keyAlias = fixedKeyAlias
-                keyPassword = fixedKeyPassword
-                enableV1Signing = true
-                enableV2Signing = true
+        create("release") {
+            val keystorePath = System.getenv("CINEBOX_KEYSTORE_PATH")
+                ?: "${System.getProperty("user.home")}/.cinebox/release.keystore"
+            if (File(keystorePath).exists()) {
+                storeFile = File(keystorePath)
+                storePassword = System.getenv("CINEBOX_KEYSTORE_PASSWORD")
+                    ?: "cinebox-release-2026"
+                keyAlias = System.getenv("CINEBOX_KEY_ALIAS") ?: "cinebox"
+                keyPassword = System.getenv("CINEBOX_KEY_PASSWORD")
+                    ?: "cinebox-release-2026"
             }
         }
     }
 
     buildTypes {
-        debug {
-            // 发版走 debug 变体，同样用固定证书，保证签名恒定
-            signingConfig = if (hasFixedSigning) {
-                signingConfigs.getByName("fixed")
-            } else {
-                signingConfigs.getByName("debug")
-            }
-        }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = if (hasFixedSigning) {
-                signingConfigs.getByName("fixed")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName("release")
         }
     }
-
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
-
     kotlinOptions {
-        jvmTarget = "1.8"
+        jvmTarget = "17"
     }
-
     buildFeatures {
-        viewBinding = false
+        viewBinding = true
     }
 }
 
 dependencies {
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("androidx.media3:media3-exoplayer:1.1.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.1.1")
     implementation("androidx.media3:media3-ui:1.1.1")
-    implementation("androidx.recyclerview:recyclerview:1.3.2")
-    implementation("androidx.work:work-runtime:2.7.1")
-    implementation("com.google.zxing:core:3.5.2")
+    implementation("org.nanohttpd:nanohttpd:2.3.1")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.12.2")
+    testImplementation("androidx.test:core:1.6.1")
 }
