@@ -39,6 +39,9 @@ import com.cinebox.tv.data.Quality
 import com.cinebox.tv.data.MaintainService
 import com.cinebox.tv.data.PlaybackGuard
 import com.cinebox.tv.data.SettingsStore
+import com.cinebox.tv.audio.AudioGain
+import com.cinebox.tv.audio.BoostRenderersFactory
+import com.cinebox.tv.audio.GainAudioProcessor
 import com.cinebox.tv.ui.TvFocus
 
 class PlayerActivity : Activity() {
@@ -51,6 +54,8 @@ class PlayerActivity : Activity() {
     private lateinit var topBar: View
     private lateinit var controlBar: View
     private lateinit var seekBar: SeekBar
+    private lateinit var volumeBar: SeekBar
+    private lateinit var volumeValue: TextView
     private lateinit var timeCurrent: TextView
     private lateinit var timeTotal: TextView
     private lateinit var playButton: TextView
@@ -164,6 +169,7 @@ class PlayerActivity : Activity() {
 
         historyStore = HistoryStore(this)
         settings = SettingsStore(this)
+        updateVolumeUi()
 
         findViewById<TextView>(R.id.title_text).text = title
 
@@ -174,7 +180,12 @@ class PlayerActivity : Activity() {
             .setAllowCrossProtocolRedirects(true)
         val dataSourceFactory = DefaultDataSource.Factory(this, httpFactory)
 
-        player = ExoPlayer.Builder(this)
+        // 内置音量增强：固定增益 + 软限幅，增益值实时读取设置，调滑块立即生效。
+        // media3 1.1.1 需经自定义 RenderersFactory 把 AudioProcessor 注入 DefaultAudioSink。
+        val gainProcessor = GainAudioProcessor { settings.volumeBoost }
+        val renderersFactory = BoostRenderersFactory(this, gainProcessor)
+
+        player = ExoPlayer.Builder(this, renderersFactory)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .setSeekBackIncrementMs(SEEK_STEP_MS)
             .setSeekForwardIncrementMs(SEEK_STEP_MS)
@@ -513,6 +524,8 @@ class PlayerActivity : Activity() {
         topBar = findViewById(R.id.top_bar)
         controlBar = findViewById(R.id.control_bar)
         seekBar = findViewById(R.id.seek_bar)
+        volumeBar = findViewById(R.id.volume_boost_bar)
+        volumeValue = findViewById(R.id.volume_boost_value)
         timeCurrent = findViewById(R.id.time_current)
         timeTotal = findViewById(R.id.time_total)
         playButton = findViewById(R.id.btn_play)
@@ -579,6 +592,33 @@ class PlayerActivity : Activity() {
                 scheduleHide()
             }
         })
+
+        volumeBar.max = AudioGain.SEEK_MAX
+        volumeBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                if (fromUser && ::settings.isInitialized) {
+                    val gain = AudioGain.gainOf(progress)
+                    settings.volumeBoost = gain
+                    updateVolumeUi(gain)
+                }
+            }
+
+            override fun onStartTrackingTouch(bar: SeekBar) {
+                handler.removeCallbacks(hideRunnable)
+            }
+
+            override fun onStopTrackingTouch(bar: SeekBar) {
+                scheduleHide()
+            }
+        })
+    }
+
+    /** 刷新音量增强滑块与倍数文案；gain 为 null 时从设置读取 */
+    private fun updateVolumeUi(gain: Float? = null) {
+        if (!::volumeBar.isInitialized || !::volumeValue.isInitialized) return
+        val value = gain ?: if (::settings.isInitialized) settings.volumeBoost else AudioGain.DEFAULT_GAIN
+        volumeBar.progress = AudioGain.progressOf(value)
+        volumeValue.text = String.format(java.util.Locale.US, "%.1fx", value)
     }
 
     // ---------------- 播放控制 ----------------
@@ -919,9 +959,11 @@ class PlayerActivity : Activity() {
         if (!::player.isInitialized) return super.onKeyDown(keyCode, event)
         val focus = currentFocus
         val focusId = focus?.id ?: 0
+        val isSeekControl = focusId == R.id.seek_bar || focusId == R.id.volume_boost_bar
         val onActionButton = focusId != 0 &&
             focusId != R.id.player_view &&
-            focusId != R.id.seek_bar
+            focusId != R.id.seek_bar &&
+            focusId != R.id.volume_boost_bar
 
         when (keyCode) {
             KeyEvent.KEYCODE_BACK -> {
@@ -942,7 +984,7 @@ class PlayerActivity : Activity() {
             }
 
             KeyEvent.KEYCODE_DPAD_LEFT -> {
-                if (onActionButton || focusId == R.id.seek_bar) {
+                if (onActionButton || isSeekControl) {
                     return super.onKeyDown(keyCode, event)
                 }
                 seekBy(-SEEK_STEP_MS)
@@ -951,7 +993,7 @@ class PlayerActivity : Activity() {
             }
 
             KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                if (onActionButton || focusId == R.id.seek_bar) {
+                if (onActionButton || isSeekControl) {
                     return super.onKeyDown(keyCode, event)
                 }
                 seekBy(SEEK_STEP_MS)
@@ -968,14 +1010,14 @@ class PlayerActivity : Activity() {
                     playButton.requestFocus()
                     return true
                 }
-                if (focusId == R.id.seek_bar) {
+                if (isSeekControl) {
                     playButton.requestFocus()
                     return true
                 }
             }
 
             KeyEvent.KEYCODE_DPAD_UP -> {
-                if (onActionButton || focusId == R.id.seek_bar) {
+                if (onActionButton || isSeekControl) {
                     playerView.requestFocus()
                     return true
                 }
