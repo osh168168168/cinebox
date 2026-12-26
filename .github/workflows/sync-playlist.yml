@@ -1,0 +1,37 @@
+name: sync-playlist-from-cdn
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-playlist.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download verified playlist
+        run: |
+          curl -L --fail --retry 3 --retry-delay 2 \
+            'https://aka.doubaocdn.com/s/K2dTNfD5vZ' \
+            -o docs/lists/cn-hn.m3u
+          test "$(grep -c '^#EXTINF:' docs/lists/cn-hn.m3u)" = "683"
+          test "$(grep -c '^http' docs/lists/cn-hn.m3u)" = "691"
+
+      - name: Commit and push playlist
+        run: |
+          git config user.name 'CineBox Bot'
+          git config user.email 'cinebox-bot@users.noreply.github.com'
+          git add docs/lists/cn-hn.m3u
+          if git diff --cached --quiet; then
+            echo 'Playlist already up to date.'
+            exit 0
+          fi
+          git commit -m 'chore: sync verified live playlist'
+          git push origin main
