@@ -49,15 +49,18 @@ object M3uParser {
 
                 else -> {
                     if (isHlsMediaPlaylist) continue
+                    val resolvedName = name ?: guessName(line)
                     out.add(
                         Channel(
-                            name = name ?: guessName(line),
+                            name = resolvedName,
                             url = line,
                             logo = logo,
                             group = group,
                             tvgId = tvgId,
                             duration = duration,
-                            sourceName = sourceName
+                            sourceName = sourceName,
+                            // 保留每条地址自己的 EXTINF 名称（可能带 4K/1080p/HD 等画质标记）
+                            urlLabels = listOf(resolvedName)
                         )
                     )
                     name = null
@@ -87,9 +90,13 @@ object M3uParser {
             val key = ChannelNames.key(ch.name) + "|" + ch.group.orEmpty()
             val exist = merged[key]
             if (exist == null) {
-                merged[key] = ch.copy(urls = listOf(ch.url))
+                merged[key] = ch.copy(urls = listOf(ch.url), urlLabels = ch.allLabels)
             } else if (exist.allUrls.none { it == ch.url }) {
-                merged[key] = exist.copy(urls = exist.allUrls + ch.url)
+                // 地址与标签必须同步追加，保证 urls 与 urlLabels 下标一一对应
+                merged[key] = exist.copy(
+                    urls = exist.allUrls + ch.url,
+                    urlLabels = exist.allLabels + ch.allLabels.firstOrNull().orEmpty()
+                )
             }
         }
         return merged.values.toList()
