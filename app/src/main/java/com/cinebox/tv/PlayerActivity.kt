@@ -9,6 +9,7 @@ import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -34,6 +35,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.cinebox.tv.data.Channel
 import com.cinebox.tv.data.ChannelNames
 import com.cinebox.tv.data.HistoryStore
+import com.cinebox.tv.data.Quality
 import com.cinebox.tv.data.MaintainService
 import com.cinebox.tv.data.PlaybackGuard
 import com.cinebox.tv.data.SettingsStore
@@ -64,9 +66,26 @@ class PlayerActivity : Activity() {
     private var url = ""
     private var retryCount = 0
     private var title = ""
-    /** 同一频道的全部地址，按顺序自动尝试 */
+    /** 同一频道的全部地址，按画质从高到低排序后自动尝试 */
     private val urls = ArrayList<String>()
+    /** 与 [urls] 一一对应的地址原始名称（可能带画质标记） */
+    private val urlLabels = ArrayList<String>()
     private var urlIndex = 0
+
+    /** 每次真正开始一次播放尝试 +1，用于让上一轮延迟回调失效（手动切源/换台/重试后不再误触发） */
+    private var playGeneration = 0L
+    /** 一次失败处理（重试/切源/补源）进行中，避免错误回调与卡顿看门狗重复触发 */
+    private var failureHandling = false
+    /** 用户主动暂停时不做卡顿判定 */
+    private var userPaused = false
+    /** 是否曾经真正播放起来过：起播阶段给更宽松的判定时间，避免误杀慢加载 */
+    private var hasPlayed = false
+    private var lastPosMs = -1L
+    private var lastBufMs = -1L
+    private var stallSinceMs = 0L
+    private var stallHandled = false
+
+    private var sourceButton: TextView? = null
 
     /** 当前可切台的清单（与媒体库当前分区/全部列表一致），跨频道切台按此顺序 */
     private val playlist = ArrayList<Channel>()
@@ -88,7 +107,10 @@ class PlayerActivity : Activity() {
 
     private val progressTicker = object : Runnable {
         override fun run() {
-            if (::player.isInitialized) updateProgressUi()
+            if (::player.isInitialized) {
+                updateProgressUi()
+                detectStall()
+            }
             handler.postDelayed(this, 500)
         }
     }
@@ -111,13 +133,26 @@ class PlayerActivity : Activity() {
 
         if (playlist.isEmpty()) {
             // 兜底：老调用方式只给单个地址
-            intent.getStringArrayListExtra(EXTRA_URLS)
-                ?.filter { it.isNotBlank() }
-                ?.let { urls.addAll(it) }
-            if (urls.isEmpty()) {
-                intent.getStringExtra(EXTRA_URL)?.takeIf { it.isNotBlank() }?.let { urls.add(it) }
-            }
             title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
+            val rawUrls = intent.getStringArrayListExtra(EXTRA_URLS)?.filter { it.isNotBlank() }
+            if (!rawUrls.isNullOrEmpty()) {
+                urls.addAll(rawUrls)
+                val labels = intent.getStringArrayListExtra(EXTRA_URL_LABELS)
+                rawUrls.forEachIndexed { i, _ ->
+                    urlLabels.add(
+                        labels?.getOrNull(i)?.takeIf { it.isNotBlank() }
+                            ?: if (i == 0) title else ""
+                    )
+                }
+            }
+            if (urls.isEmpty()) {
+                intent.getStringExtra(EXTRA_URL)?.takeIf { it.isNotBlank() }?.let {
+                    urls.add(it)
+                    urlLabels.add(title)
+                }
+            }
+            applyQualityOrder()
+            urlIndex = 0
             url = urls.firstOrNull().orEmpty()
             if (url.isEmpty()) { finish(); return }
         } else {
@@ -134,8 +169,8 @@ class PlayerActivity : Activity() {
 
         val httpFactory = DefaultHttpDataSource.Factory()
             .setUserAgent(UA)
-            .setConnectTimeoutMs(15_000)
-            .setReadTimeoutMs(20_000)
+            .setConnectTimeoutMs(CONNECT_TIMEOUT_MS)
+            .setReadTimeoutMs(READ_TIMEOUT_MS)
             .setAllowCrossProtocolRedirects(true)
         val dataSourceFactory = DefaultDataSource.Factory(this, httpFactory)
 
@@ -172,6 +207,13 @@ class PlayerActivity : Activity() {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 updatePlayButton()
                 if (isPlaying) {
+                    // 真正播起来了：解除失败/卡顿状态，重置看门狗基线
+                    hasPlayed = true
+                    failureHandling = false
+                    stallHandled = false
+                    stallSinceMs = 0L
+                    lastPosMs = player.currentPosition
+                    lastBufMs = player.bufferedPosition
                     // 能正常播放就清掉失败计数，解除「暂不可用」
                     MaintainService.reportChannelOk(this@PlayerActivity, title, url)
                 }
@@ -186,67 +228,12 @@ class PlayerActivity : Activity() {
                 // 直播源滚动窗口已越过（behind live window）：旧续播位置是诱因，清空续播位置，
                 // 回到直播边缘重试，不再按旧位置 seek；随后照旧走备用地址 / 自动维护补充源切换。
                 if (behindLive) pendingResumeMs = 0L
-                if (ioProblem && retryCount < 1) {
-                    retryCount++
-                    errorView.visibility = View.VISIBLE
-                    errorView.text = if (behindLive) "直播源窗口已移动，正在回到直播边缘重试…" else "连接不稳定，正在重试…"
-                    handler.postDelayed({
-                        if (!isFinishing && !isDestroyed) {
-                            errorView.visibility = View.GONE
-                            player.setMediaItem(MediaItem.fromUri(url))
-                            player.prepare()
-                            player.playWhenReady = true
-                        }
-                    }, 2500)
-                    return
+                val message = when {
+                    behindLive -> "直播源窗口已移动，正在回到直播边缘重试…"
+                    ioProblem -> "连接不稳定，正在快速重试…"
+                    else -> "播放出错，正在切换备用源…"
                 }
-                // 这个地址彻底不行了，换下一个备用地址
-                if (urlIndex < urls.size - 1) {
-                    urlIndex++
-                    url = urls[urlIndex]
-                    errorView.visibility = View.VISIBLE
-                    errorView.text = "这个地址放不出来，正在切换备用源 ${urlIndex + 1}/${urls.size}…"
-                    showControls(autoHide = false)
-                    handler.postDelayed({
-                        if (!isFinishing && !isDestroyed) {
-                            playCurrent()
-                            showControls()
-                        }
-                    }, 1500)
-                    return
-                }
-                // 这个台的所有备用源都失败：先记账，再看自动维护池里有没有新地址可切
-                MaintainService.reportChannelFailure(this@PlayerActivity, title, urls)
-                val alt = MaintainService.alternateFor(this@PlayerActivity, title, urls)
-                if (alt != null) {
-                    urls.add(alt)
-                    urlIndex = urls.size - 1
-                    url = alt
-                    errorView.visibility = View.VISIBLE
-                    errorView.text = "地址都失效了，已自动换用自动维护补充的新地址，正在重试…"
-                    showControls(autoHide = false)
-                    handler.postDelayed({
-                        if (!isFinishing && !isDestroyed) {
-                            playCurrent()
-                            showControls()
-                        }
-                    }, 1500)
-                    return
-                }
-                errorView.visibility = View.VISIBLE
-                errorView.text = buildString {
-                    append("播放失败\n")
-                    append(error.errorCodeName)
-                    if (urls.size > 1) {
-                        append("\n\n这个频道的 ")
-                        append(urls.size)
-                        append(" 个地址都试过了，暂时都放不出来。")
-                    } else {
-                        append("\n\n这类公开直播源经常改地址或只对某些地区开放，换个台试试；\n如果经常失败，说明该源已经失效。")
-                    }
-                    append("\n\n已记为「暂不可用」，等自动维护探测到可用地址会自动恢复。")
-                }
-                showControls(autoHide = false)
+                handlePlaybackFailure(message, canRetry = ioProblem, errorCodeName = error.errorCodeName)
             }
         })
 
@@ -280,7 +267,11 @@ class PlayerActivity : Activity() {
 
     private fun loadChannel(channel: Channel) {
         urls.clear()
+        urlLabels.clear()
         urls.addAll(channel.allUrls)
+        urlLabels.addAll(channel.allLabels)
+        // 按画质从高到低稳定排序，默认从最高可用画质开始；无分辨率标记的地址保持原顺序
+        applyQualityOrder()
         urlIndex = 0
         title = ChannelNames.display(channel.name)
         url = urls.firstOrNull().orEmpty()
@@ -550,6 +541,11 @@ class PlayerActivity : Activity() {
             cycleAspect()
             showControls()
         }
+        sourceButton = findViewById(R.id.btn_switch_source)
+        sourceButton?.setOnClickListener {
+            manualSwitchSource()
+            showControls()
+        }
         findViewById<View>(R.id.btn_prev_channel).setOnClickListener {
             prevChannel()
             showControls()
@@ -591,8 +587,18 @@ class PlayerActivity : Activity() {
     private fun playCurrent() {
         if (!::player.isInitialized) return
         retryCount = 0
+        pendingResumeMs = 0L
+        playGeneration++
+        failureHandling = false
+        userPaused = false
+        hasPlayed = false
+        stallHandled = false
+        stallSinceMs = 0L
+        lastPosMs = -1L
+        lastBufMs = -1L
         errorView.visibility = View.GONE
         updateTitleWithSource()
+        updateSourceButton()
         player.setMediaItem(MediaItem.fromUri(url))
         player.prepare()
         player.playWhenReady = true
@@ -603,9 +609,189 @@ class PlayerActivity : Activity() {
         findViewById<TextView>(R.id.title_text).text = text
     }
 
+    /** 多地址时显示「切换源 x/y」，单地址隐藏 */
+    private fun updateSourceButton() {
+        val btn = sourceButton ?: return
+        if (urls.size > 1) {
+            btn.visibility = View.VISIBLE
+            btn.text = "切换源 ${urlIndex + 1}/${urls.size}"
+        } else {
+            btn.visibility = View.GONE
+        }
+    }
+
+    /** 手动在当前频道的多路地址间切换（循环） */
+    private fun manualSwitchSource() {
+        if (urls.size <= 1) return
+        errorView.visibility = View.GONE
+        urlIndex = (urlIndex + 1) % urls.size
+        url = urls[urlIndex]
+        playCurrent()
+        showControls()
+    }
+
+    /**
+     * 按画质对 urls / urlLabels 做稳定排序：
+     * 4K/8K/2160 → 1080/720/HD → 标清/未知；同档或都识别不出时保持原顺序。
+     * 标签缺失时，主地址回退用频道名推断，其余只看 URL 路径。
+     */
+    private fun applyQualityOrder() {
+        if (urls.size <= 1) return
+        data class Item(val index: Int, val u: String, val label: String)
+        val items = urls.indices.map { i ->
+            Item(i, urls[i], urlLabels.getOrNull(i).orEmpty())
+        }
+        val sorted = items.sortedWith(
+            compareByDescending<Item> { Quality.ofAddress(it.label, it.u).rank }
+                .thenBy { it.index }
+        )
+        val newUrls = ArrayList<String>(sorted.size)
+        val newLabels = ArrayList<String>(sorted.size)
+        for (item in sorted) {
+            newUrls.add(item.u)
+            newLabels.add(item.label)
+        }
+        urls.clear()
+        urls.addAll(newUrls)
+        urlLabels.clear()
+        urlLabels.addAll(newLabels)
+    }
+
+    /** 一次播放失败的统一处理：先快速原地重试一次，再切下一路，最后走自动维护补源 */
+    private fun handlePlaybackFailure(message: String, canRetry: Boolean, errorCodeName: String) {
+        if (failureHandling) return
+        failureHandling = true
+        val gen = playGeneration
+
+        if (canRetry && retryCount < 1) {
+            retryCount++
+            errorView.visibility = View.VISIBLE
+            errorView.text = message
+            showControls(autoHide = false)
+            handler.postDelayed({
+                if (isFinishing || isDestroyed || gen != playGeneration) return@postDelayed
+                // 这是同一次尝试的原地重试：开启新一轮，允许后续再次失败/卡住被处理
+                playGeneration++
+                failureHandling = false
+                stallHandled = false
+                stallSinceMs = 0L
+                lastPosMs = -1L
+                lastBufMs = -1L
+                errorView.visibility = View.GONE
+                player.setMediaItem(MediaItem.fromUri(url))
+                player.prepare()
+                player.playWhenReady = true
+            }, RETRY_DELAY_MS)
+            return
+        }
+
+        // 当前地址彻底不行：切到下一个备用地址
+        if (urlIndex < urls.size - 1) {
+            switchToNextSource(message, gen)
+            return
+        }
+
+        // 这个台的所有备用源都失败：先记账，再看自动维护池里有没有新地址可切
+        MaintainService.reportChannelFailure(this@PlayerActivity, title, urls)
+        val alt = MaintainService.alternateFor(this@PlayerActivity, title, urls)
+        if (alt != null) {
+            urls.add(alt)
+            urlLabels.add("")
+            urlIndex = urls.size - 1
+            url = alt
+            updateSourceButton()
+            errorView.visibility = View.VISIBLE
+            errorView.text = "地址都失效了，已自动换用自动维护补充的新地址，正在重试…"
+            showControls(autoHide = false)
+            handler.postDelayed({
+                if (isFinishing || isDestroyed || gen != playGeneration) return@postDelayed
+                playCurrent()
+                showControls()
+            }, SWITCH_DELAY_MS)
+            return
+        }
+
+        // 全部失败：展示最终提示
+        errorView.visibility = View.VISIBLE
+        errorView.text = buildString {
+            append("播放失败\n")
+            append(errorCodeName)
+            if (urls.size > 1) {
+                append("\n\n这个频道的 ")
+                append(urls.size)
+                append(" 个地址都试过了，暂时都放不出来。")
+            } else {
+                append("\n\n这类公开直播源经常改地址或只对某些地区开放，换个台试试；\n如果经常失败，说明该源已经失效。")
+            }
+            append("\n\n已记为「暂不可用」，等自动维护探测到可用地址会自动恢复。")
+        }
+        showControls(autoHide = false)
+    }
+
+    private fun switchToNextSource(message: String, gen: Long) {
+        urlIndex++
+        url = urls[urlIndex]
+        updateSourceButton()
+        updateTitleWithSource()
+        errorView.visibility = View.VISIBLE
+        errorView.text = "$message ${urlIndex + 1}/${urls.size}…"
+        showControls(autoHide = false)
+        handler.postDelayed({
+            if (isFinishing || isDestroyed || gen != playGeneration) return@postDelayed
+            playCurrent()
+            showControls()
+        }, SWITCH_DELAY_MS)
+    }
+
+    /** 500ms 轮询：起播阶段给宽限，已播放后位置/缓冲长时间不动则快速重试或切源 */
+    private fun detectStall() {
+        if (userPaused || failureHandling || !::player.isInitialized) return
+        val now = SystemClock.elapsedRealtime()
+        val pos = player.currentPosition
+        val buf = player.bufferedPosition
+
+        // 位置或缓冲在前进，说明还在正常加载/播放，重置计时
+        if (pos != lastPosMs || buf != lastBufMs) {
+            lastPosMs = pos
+            lastBufMs = buf
+            stallSinceMs = 0L
+            stallHandled = false
+            return
+        }
+
+        val noData = buf <= 0L && pos <= 0L
+        // 起播阶段只有在完全没有缓冲时才计时，避免把正常的慢加载误判成卡死
+        if (!hasPlayed && !noData) return
+
+        if (stallSinceMs == 0L) {
+            stallSinceMs = now
+            return
+        }
+        val threshold = if (hasPlayed) STALL_MID_MS else STALL_STARTUP_MS
+        if (now - stallSinceMs >= threshold && !stallHandled) {
+            stallHandled = true
+            onStallDetected()
+        }
+    }
+
+    private fun onStallDetected() {
+        // 卡住：先快速原地重试一次；已经重试过则直接切下一路
+        handlePlaybackFailure(
+            "画面卡住了，正在快速重试/切换…",
+            canRetry = retryCount < 1,
+            errorCodeName = "STALL"
+        )
+    }
+
     private fun togglePlay() {
         if (!::player.isInitialized) return
-        if (player.isPlaying) player.pause() else player.play()
+        if (player.isPlaying) {
+            userPaused = true
+            player.pause()
+        } else {
+            userPaused = false
+            player.play()
+        }
         updatePlayButton()
     }
 
@@ -877,7 +1063,18 @@ class PlayerActivity : Activity() {
         private const val EXTRA_TITLE = "extra_title"
         private const val EXTRA_CHANNELS = "extra_channels"
         private const val EXTRA_INDEX = "extra_index"
+        private const val EXTRA_URL_LABELS = "extra_url_labels"
         private const val SEEK_STEP_MS = 10_000L
+        /** 同一地址原地重试的等待（原 2500ms，缩短以更快恢复） */
+        private const val RETRY_DELAY_MS = 1_500L
+        /** 切到下一路地址的等待（原 1500ms，缩短） */
+        private const val SWITCH_DELAY_MS = 800L
+        /** 起播阶段缓冲/无数据的宽限时间，避免误杀正常慢加载 */
+        private const val STALL_STARTUP_MS = 12_000L
+        /** 已播放后画面/位置/缓冲长时间不动的判定时间 */
+        private const val STALL_MID_MS = 6_000L
+        private const val CONNECT_TIMEOUT_MS = 12_000
+        private const val READ_TIMEOUT_MS = 15_000
         private const val UA =
             "Mozilla/5.0 (Linux; Android 9; SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
 
@@ -885,6 +1082,7 @@ class PlayerActivity : Activity() {
             val intent = Intent(context, PlayerActivity::class.java).apply {
                 putExtra(EXTRA_URL, channel.url)
                 putStringArrayListExtra(EXTRA_URLS, ArrayList(channel.allUrls))
+                putStringArrayListExtra(EXTRA_URL_LABELS, ArrayList(channel.allLabels))
                 putExtra(EXTRA_TITLE, ChannelNames.display(channel.name))
                 putExtra(EXTRA_CHANNELS, ArrayList(playlist))
                 putExtra(EXTRA_INDEX, index)
