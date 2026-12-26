@@ -10,11 +10,11 @@ import java.net.URL
  * 1. 读版本清单：所有源都取一遍，取 versionCode 最大的那个（不短路，
  *    任何一个源返回旧版本都不影响别的源）；失败必须给出具体原因
  * 2. 有新版本时下载 APK（CDN 直链优先），带进度与失败原因
- * 3. 交给系统安装器（最后一下"安装"必须用户点，Android 系统限制）
+ * 3. 交给系统安装器（最后一下“安装”必须用户点，Android 系统限制）
  *
  * 关于清单源的一条硬约束：CDN 短链（aka.doubaocdn.com/s/xxx）是**不可覆写**的静态快照，
  * 重新上传只会拿到新短链、旧短链内容永远不变。所以它只能当兜底，绝不能排在第一顺位——
- * 否则一旦它停在旧版本，"第一个成功就停"会让 App 永远以为已是最新。
+ * 否则一旦它停在旧版本，“第一个成功就停”会让 App 永远以为已是最新。
  */
 object UpdateChecker {
 
@@ -49,7 +49,7 @@ object UpdateChecker {
     )
 
     /**
-     * 检查结果：无论成功失败都带着"试了几个地址、最后什么错"，
+     * 检查结果：无论成功失败都带着“试了几个地址、最后什么错”，
      * 界面据此如实显示，而不是只回落到当前版本号让人以为没有新版本。
      */
     data class Outcome(
@@ -174,7 +174,7 @@ object UpdateChecker {
 
     /**
      * 下载 APK：先按 info.apk（通常是 CDN 直链）下载，失败再走 GitHub 镜像。
-     * onProgress 回传 0..100，服务端没给长度时回传 -1（界面显示"下载中"）。
+     * onProgress 回传 0..100，服务端没给长度时回传 -1（界面显示“下载中”）。
      * onDone 第二个参数是失败原因，成功时为 null。
      *
      * 落盘位置见 [DownloadStore]：Android 10+ 直接写公共「下载」目录（显示为
@@ -216,7 +216,7 @@ object UpdateChecker {
     /** 文件名带版本号，方便在「下载」目录里一眼认出 */
     fun fileNameFor(info: Info): String {
         val v = info.versionName.trim().ifEmpty { info.versionCode.toString() }
-            .replace(Regex("""[\\/:*?\"<>|]"""), "_")
+            .replace(Regex("""[\\/:*?"<>|]"""), "_")
         return "CineBox-v$v.apk"
     }
 
