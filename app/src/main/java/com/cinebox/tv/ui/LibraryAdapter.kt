@@ -45,20 +45,14 @@ class LibraryAdapter(
         notifyDataSetChanged()
     }
 
-    fun submit(list: List<Channel>, withHeader: Boolean = true) {
+    fun submit(list: List<Channel>, withHeader: Boolean = false) {
         val built = ArrayList<Row>(list.size + 8)
-        list.groupBy { ChannelNames.section(it) }
-            .entries
-            .sortedBy { ChannelNames.sectionRank(it.key) }
-            .forEach { (section, channels) ->
-                if (withHeader) built.add(Row(section, null))
-                channels
-                    .sortedWith(
-                        compareByDescending<Channel> { Quality.of(it).rank }
-                            .thenBy { ChannelNames.display(it.name) }
-                    )
-                    .forEach { built.add(Row(section, it)) }
-            }
+        list.sortedWith(
+            compareBy<Channel> { ChannelNames.sectionRank(ChannelNames.section(it)) }
+                .thenBy { ChannelNames.channelOrder(it).first }
+                .thenBy { ChannelNames.channelOrder(it).second }
+                .thenByDescending { Quality.of(it).rank }
+        ).forEach { built.add(Row(ChannelNames.section(it), it)) }
         rows = built
         notifyDataSetChanged()
     }
