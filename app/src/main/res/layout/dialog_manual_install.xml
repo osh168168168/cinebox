@@ -11,6 +11,14 @@
     android:paddingBottom="20dp">
 
     <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="安装包已下载"
+        android:textColor="@color/accent_cyan"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <TextView
         android:id="@+id/manual_path"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
