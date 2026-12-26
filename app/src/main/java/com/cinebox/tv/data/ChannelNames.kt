@@ -28,6 +28,9 @@ object ChannelNames {
         SEC_LOCAL, SEC_HKMO, SEC_OVERSEA, SEC_OTHER
     )
 
+    /** 是否为内置分区（用于判断当前选中分类是否仍有效） */
+    fun isKnownSection(section: String): Boolean = section in KNOWN_SECTIONS
+
     /** 台名里带超清/4K/8K 标识的，归「超高清」组（真 4K 保留，假 4K 已在清单侧剔除） */
     private fun looksUltra(raw: String): Boolean {
         val k = raw.lowercase()
