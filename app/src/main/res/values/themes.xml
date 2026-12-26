@@ -17,6 +17,16 @@
         <item name="android:windowContentOverlay">@null</item>
     </style>
 
+    <!-- 选单对话框：悬浮、背景透明、去掉框架默认最小宽度，面板宽度只由内容实测决定 -->
+    <style name="Theme.CineBox.Dialog" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowMinWidthMajor">0dp</item>
+        <item name="android:windowMinWidthMinor">0dp</item>
+        <item name="android:backgroundDimAmount">0.15</item>
+    </style>
+
     <!-- 焦点态：轻微放大 + 描边，遥控器一目了然 -->
     <style name="FocusableCard">
         <item name="android:background">@drawable/bg_card</item>

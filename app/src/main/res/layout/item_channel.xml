@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 频道行：小台标 + 台名 + 分区 + 清晰度角标，单列纵向浏览 -->
+<!-- 频道行：小台标 + 台名 + 清晰度角标，单列纵向浏览；分区名由左侧分类条/分组标题承担，行内不再重复 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="54dp"
+    android:layout_height="48dp"
     android:background="@drawable/bg_channel_row"
     android:clickable="true"
     android:focusable="true"
@@ -13,39 +13,23 @@
 
     <ImageView
         android:id="@+id/channel_logo"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
         android:background="@drawable/bg_poster_placeholder"
         android:contentDescription="@null"
         android:scaleType="centerCrop" />
 
-    <LinearLayout
+    <TextView
+        android:id="@+id/channel_name"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginLeft="14dp"
         android:layout_weight="1"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/channel_name"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/text_primary"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/channel_group"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-    </LinearLayout>
+        android:layout_marginLeft="14dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/text_primary"
+        android:textSize="16sp"
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/channel_badge"

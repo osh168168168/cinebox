@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
+    <!-- 更新包可能落在 cache 或外部应用目录，两处都要能共享出去 -->
     <cache-path
-        name="update"
+        name="cache_update"
         path="update/" />
+    <external-files-path
+        name="ext_update"
+        path="update/" />
+    <external-files-path
+        name="ext_root"
+        path="." />
+    <files-path
+        name="files_root"
+        path="." />
 </paths>

@@ -6,7 +6,9 @@
     <color name="card_focused">#FF2C3444</color>
     <color name="accent">#FFFFC14D</color>
     <color name="accent_dark">#FFE0A22E</color>
+    <color name="accent_cyan">#37D5FF</color>
     <color name="text_on_accent">#FF2A1E05</color>
+    <color name="text_on_source">#FF06222B</color>
     <color name="text_primary">#FFF2F4F8</color>
     <color name="text_secondary">#FF9AA3B2</color>
     <color name="scrim">#B3000000</color>

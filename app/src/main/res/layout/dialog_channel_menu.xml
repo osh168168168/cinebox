@@ -1,13 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 呼出式节目菜单：左分类竖排（纯 LinearLayout 均分高度）+ 右频道列表，宽度由代码实测 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
+    android:id="@+id/menu_panel"
+    android:layout_width="wrap_content"
+    android:layout_height="336dp"
+    android:background="@drawable/bg_menu_panel"
+    android:orientation="horizontal"
     android:padding="8dp">
+
+    <LinearLayout
+        android:id="@+id/menu_sections"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:orientation="vertical" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/menu_list"
-        android:layout_width="560dp"
-        android:layout_height="440dp"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_marginStart="8dp"
         android:scrollbars="none" />
 </LinearLayout>
