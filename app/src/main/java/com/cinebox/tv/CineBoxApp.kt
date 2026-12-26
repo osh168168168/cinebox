@@ -46,10 +46,10 @@ object CrashLog {
         PrintWriter(sw).use { error.printStackTrace(it) }
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.CHINA).format(Date())
         val text = buildString {
-            append("时间：").append(stamp).append('\\n')
-            append("线程：").append(thread?.name ?: "-").append('\\n')
-            append("异常：").append(error.javaClass.name).append('\\n')
-            append("原因：").append(error.message ?: "-").append("\\n\\n")
+            append("时间：").append(stamp).append('\n')
+            append("线程：").append(thread?.name ?: "-").append('\n')
+            append("异常：").append(error.javaClass.name).append('\n')
+            append("原因：").append(error.message ?: "-").append("\n\n")
             append(sw.toString())
         }
         Log.e(TAG, text)
