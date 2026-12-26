@@ -13,6 +13,19 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
+    <!-- Android 11 包可见性：枚举本机能处理 apk 的安装器/文件管理器时需要声明，
+         否则 queryIntentActivities 会把其他应用全部过滤掉，三级兜底找不到候选 -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:mimeType="application/vnd.android.package-archive" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.INSTALL_PACKAGE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".CineBoxApp"
         android:allowBackup="true"
@@ -63,6 +76,15 @@
             android:screenOrientation="landscape"
             android:theme="@style/Theme.CineBox.Player" />
     
+        <!-- PackageInstaller 的 commit 回调（STATUS_PENDING_USER_ACTION 等） -->
+        <receiver
+            android:name=".InstallResultReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.cinebox.tv.action.INSTALL_RESULT" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

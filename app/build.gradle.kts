@@ -46,8 +46,8 @@ android {
         applicationId = "com.cinebox.tv"
         minSdk = 21
         targetSdk = 33
-        versionCode = 37
-        versionName = "1.9.13"
+        versionCode = 38
+        versionName = "1.9.14"
     }
 
     signingConfigs {
