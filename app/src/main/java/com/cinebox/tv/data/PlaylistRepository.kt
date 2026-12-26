@@ -32,6 +32,21 @@ object PlaylistRepository {
 
     fun cached(sourceId: String): List<Channel>? = memory[sourceId]
 
+    /**
+     * 后台任务用：不联网，只拿本地已有的清单（内存 → 磁盘缓存）。
+     * 自动维护探测的是「当前这份清单里的地址」，拿不到就本轮跳过。
+     */
+    fun cachedForWork(context: Context, source: Source): List<Channel> {
+        memory[source.id]?.let { return it }
+        val file = cacheFile(context, source.id)
+        if (!file.exists()) return emptyList()
+        return runCatching { M3uParser.parse(file.readText(), source.name) }.getOrDefault(emptyList())
+            .also { if (it.isNotEmpty()) memory[source.id] = it }
+    }
+
+    /** 供自动维护抓上游清单用 */
+    fun fetchText(url: String): String = fetch(url)
+
     fun load(
         context: Context,
         source: Source,
