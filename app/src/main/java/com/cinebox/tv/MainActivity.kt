@@ -12,6 +12,7 @@ import android.widget.ImageView
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.cinebox.tv.data.Channel
@@ -48,12 +49,16 @@ class MainActivity : Activity() {
     private lateinit var emptyState: View
     private lateinit var emptyDesc: TextView
     private lateinit var libraryStatus: TextView
+    private lateinit var currentSectionTitle: TextView
     private lateinit var btnHdFilter: TextView
     private lateinit var listSources: ListView
     private lateinit var sourcesEmpty: View
 
     private lateinit var channelAdapter: LibraryAdapter
     private lateinit var sourceAdapter: SourceAdapter
+    private var linearSpacing: RecyclerView.ItemDecoration? = null
+    private var gridSpacing: RecyclerView.ItemDecoration? = null
+    private var movieGridMode = false
 
     private var currentPage = PAGE_LIBRARY
     private lateinit var sectionBar: android.widget.LinearLayout
@@ -240,6 +245,7 @@ class MainActivity : Activity() {
         emptyState = findViewById(R.id.empty_state)
         emptyDesc = findViewById(R.id.empty_desc)
         libraryStatus = findViewById(R.id.library_status)
+        currentSectionTitle = findViewById(R.id.current_section_title)
         btnHdFilter = findViewById(R.id.btn_hd_filter)
         listSources = findViewById(R.id.list_sources)
         sourcesEmpty = findViewById(R.id.sources_empty)
@@ -295,9 +301,20 @@ class MainActivity : Activity() {
         grid.itemAnimator = null
         grid.setHasFixedSize(false)
         val density = resources.displayMetrics.density
-        grid.addItemDecoration(
-            LibraryAdapter.Spacing(1, (16 * density).toInt(), (10 * density).toInt())
-        )
+        val ls = LibraryAdapter.Spacing(1, (16 * density).toInt(), (10 * density).toInt())
+        linearSpacing = ls
+        // 电影卡片自身已有 6dp 外边距，这里纵向装饰置 0，避免行间距叠加过大
+        gridSpacing = LibraryAdapter.Spacing(gridColumns(), (8 * density).toInt(), 0)
+        grid.addItemDecoration(ls)
+
+        // 窗口宽度变化（如分屏/外接显示）时重算电影网格列数；卡片自身 margin 已提供间距
+        grid.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (movieGridMode) {
+                val lm = grid.layoutManager as? GridLayoutManager
+                val cols = gridColumns()
+                if (lm != null && lm.spanCount != cols) lm.spanCount = cols
+            }
+        }
 
         btnHdFilter.setOnClickListener {
             onlyHd = !onlyHd
@@ -323,21 +340,78 @@ class MainActivity : Activity() {
         return if (section == null) base else base.filter { ChannelNames.section(it) == section }
     }
 
+    /** 电影分区用多列方块网格，其它分区保持单列文字行；切换时只在模式变化时重建布局 */
+    private fun applyLayoutMode(movie: Boolean) {
+        if (movie == movieGridMode) return
+        movieGridMode = movie
+        if (movie) {
+            linearSpacing?.let { grid.removeItemDecoration(it) }
+            gridSpacing?.let { grid.addItemDecoration(it) }
+            grid.layoutManager = GridLayoutManager(this, gridColumns())
+            channelAdapter.setCardMode(true)
+        } else {
+            gridSpacing?.let { grid.removeItemDecoration(it) }
+            linearSpacing?.let { grid.addItemDecoration(it) }
+            grid.layoutManager = LinearLayoutManager(this)
+            channelAdapter.setCardMode(false)
+        }
+    }
+
+    /** 电影方块列数：按可用宽度，每块约 150dp，限制 3~6 列 */
+    private fun gridColumns(): Int {
+        val width = grid.width.takeIf { it > 0 }
+            ?: resources.displayMetrics.widthPixels
+        val minCard = (150 * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+        return (width / minCard).coerceIn(3, 6)
+    }
+
+    /** 顶部当前分区标签，让“点了哪个分类、右侧是哪组”一目了然 */
+    private fun updateCurrentSectionTitle(count: Int) {
+        val sec = selectedSection
+        if (sec == null) {
+            currentSectionTitle.visibility = View.GONE
+        } else {
+            currentSectionTitle.visibility = View.VISIBLE
+            currentSectionTitle.text = "$sec · $count 个频道"
+        }
+    }
+
+    /** 切换分区后归零滚动并把焦点移到该组第一个频道，避免停留在上一组的中下部 */
+    private fun focusFirstChannel() {
+        grid.post {
+            val first = channelAdapter.firstChannelPosition()
+            if (first < 0) {
+                grid.requestFocus()
+                return@post
+            }
+            grid.scrollToPosition(first)
+            val holder = grid.findViewHolderForAdapterPosition(first)
+            if (holder != null) {
+                holder.itemView.requestFocus()
+            } else {
+                grid.requestFocus()
+            }
+        }
+    }
+
     /** 媒体库统一出口：过滤与空状态只维护一份逻辑 */
     private fun renderChannels() {
         val list = visibleChannels()
+        applyLayoutMode(selectedSection == ChannelNames.SEC_MOVIE)
         channelAdapter.submit(list, withHeader = selectedSection == null)
         // 分区条是动态建的，出问题也不能把整个列表带崩
         runCatching { renderSections() }.onFailure { t ->
             CrashLog.save(application as android.app.Application, Thread.currentThread(), t)
             libraryStatus.text = "分区列出错：${t.javaClass.simpleName}: ${t.message}"
         }
+        updateCurrentSectionTitle(list.size)
 
         emptyState.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         if (list.isEmpty()) {
             emptyDesc.text = when {
                 channels.isEmpty() -> getString(R.string.empty_library_desc)
                 onlyHd -> "这个源里没有标注高清的频道，关掉「只看高清」可以看全部 ${channels.size} 个"
+                selectedSection != null -> "「$selectedSection」分类下暂时没有可播放频道，可稍后刷新订阅源或关闭「只看高清」"
                 else -> getString(R.string.empty_library_desc)
             }
         }
@@ -350,8 +424,15 @@ class MainActivity : Activity() {
             val sec = ChannelNames.section(it)
             counts[sec] = (counts[sec] ?: 0) + 1
         }
-        val ordered = counts.keys.sortedBy { ChannelNames.sectionRank(it) }
-        if (selectedSection != null && selectedSection !in ordered) selectedSection = null
+        // 选中的内置分区即使当前没有频道也保留在左侧（显示 0），避免高亮被静默重置、
+        // 右侧却停在空态/其它分类的不一致；只有未知分区才回退到“全部”
+        val sel = selectedSection
+        if (sel != null && !ChannelNames.isKnownSection(sel)) {
+            selectedSection = null
+        }
+        val ordered = (counts.keys + listOfNotNull(selectedSection))
+            .distinct()
+            .sortedBy { ChannelNames.sectionRank(it) }
 
         sectionBar.removeAllViews()
         val entries = ArrayList<Pair<String?, String>>()
@@ -398,9 +479,10 @@ class MainActivity : Activity() {
             }
             tv.onFocusChangeListener = View.OnFocusChangeListener { _, _ -> paint() }
             tv.setOnClickListener {
+                // 点哪个分类就立刻切到哪组：先更新选中态并重建列表，再归零滚动、把焦点移到首项
                 selectedSection = key
                 renderChannels()
-                if (channelAdapter.itemCount > 0) grid.requestFocus()
+                focusFirstChannel()
             }
             TvFocus.attach(tv)
             paint()
