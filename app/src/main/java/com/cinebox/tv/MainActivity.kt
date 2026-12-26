@@ -1,1 +1,1 @@
-PLACEHOLDER
+__FILE__:app/src/main/java/com/cinebox/tv/MainActivity.kt
