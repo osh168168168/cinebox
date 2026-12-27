@@ -4,6 +4,10 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
@@ -66,11 +70,24 @@ class MainActivity : Activity() {
     private lateinit var navDivider: View
     private lateinit var navToggle: TextView
     private var navOpen = false
+    private var lastNavInteraction = 0L
+    private val navIdleHandler = Handler(Looper.getMainLooper())
+    private val navIdleRunnable = Runnable {
+        if (!navOpen) return@Runnable
+        val idleMs = SystemClock.elapsedRealtime() - lastNavInteraction
+        if (idleMs >= NAV_IDLE_MS) {
+            closeNav()
+        } else {
+            scheduleNavIdle()
+        }
+    }
     // 启动默认落在卫视频道分组（不是央视、也不是全部平铺）；清单里没有卫视时自动退回全部
     private var selectedSection: String? = ChannelNames.SEC_SAT
 
     // 冷启动只自动进播放态一次：优先续播上次频道，否则挑一个卫视台
     private var autoplayStarted = false
+    /** 从播放器返回主界面时置位：别再自动跳回播放，否则返回键出不来 */
+    private var autoPlaySuppressed = false
     private var currentSource: Source? = null
     private var channels: List<Channel> = emptyList()
     private var onlyHd = false   // 由设置里「只看高清」初始化
@@ -118,6 +135,8 @@ class MainActivity : Activity() {
         emptyState.visibility = View.VISIBLE
 
         navLibrary.requestFocus()
+        // 从播放器跳过来（带目标页）说明用户是主动回主界面，不自动起播
+        autoPlaySuppressed = intent.hasExtra(EXTRA_TARGET_PAGE)
         startInitialLoad(sources)
         autoUpdateOnLaunch()
         // 排每日维护任务；排不上就置 degrade，界面如实显示退化状态
@@ -160,11 +179,13 @@ class MainActivity : Activity() {
         if (intent != null) {
             setIntent(intent)
             pendingTargetPage = targetPageFromIntent(intent)
+            if (intent.hasExtra(EXTRA_TARGET_PAGE)) autoPlaySuppressed = true
         }
     }
 
     override fun onResume() {
         super.onResume()
+        if (navOpen) scheduleNavIdle()
         // 从播放器回来时，刷新一下列表上的状态（例如进度变化），并回到上次播放的条目
         refreshSourcesPage()
         val target = pendingTargetPage
@@ -191,7 +212,15 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        navIdleHandler.removeCallbacks(navIdleRunnable)
         ApkInstaller.detachListener()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        // 两级返回的第二级：已回到影匣媒体库列表时再按返回，退出影匣回电视主页；
+        // 播放器那一级由 PlayerActivity.goToMain 回到本界面，不在此吞返回键。
+        finish()
     }
 
     /** 安装过程的状态回显：写在「检查结果」那行 + 顶部 Toast（不动「当前版本」行） */
@@ -274,15 +303,18 @@ class MainActivity : Activity() {
 
     private fun openNav() {
         navOpen = true
+        lastNavInteraction = SystemClock.elapsedRealtime()
         navPanel.visibility = View.VISIBLE
         navDivider.visibility = View.VISIBLE
         navToggle.text = "›"
         navLibrary.requestFocus()
+        scheduleNavIdle()
     }
 
     private fun closeNav() {
         if (!navOpen) return
         navOpen = false
+        navIdleHandler.removeCallbacks(navIdleRunnable)
         navPanel.visibility = View.GONE
         navDivider.visibility = View.GONE
         navToggle.text = "‹"
@@ -291,6 +323,35 @@ class MainActivity : Activity() {
             PAGE_SOURCES -> if (listSources.count > 0) listSources.requestFocus()
             else -> navToggle.requestFocus()
         }
+    }
+
+    private fun scheduleNavIdle() {
+        navIdleHandler.removeCallbacks(navIdleRunnable)
+        val elapsed = SystemClock.elapsedRealtime() - lastNavInteraction
+        val delay = (NAV_IDLE_MS - elapsed).coerceAtLeast(0L)
+        navIdleHandler.postDelayed(navIdleRunnable, delay)
+    }
+
+    private fun noteNavInteraction() {
+        lastNavInteraction = SystemClock.elapsedRealtime()
+    }
+
+    private fun resetNavIdle() {
+        if (navOpen) {
+            noteNavInteraction()
+            scheduleNavIdle()
+        }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // DOWN / UP / 长按重复事件都算操作；连续按遥控器时不断重置 5 秒计时。
+        resetNavIdle()
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        resetNavIdle()
     }
 
     private fun setupGrid() {
@@ -416,31 +477,54 @@ class MainActivity : Activity() {
         }
     }
 
-    /** 分类点击的统一入口：同步选中态、过滤、滚动、焦点，不依赖异步加载完成。 */
-    private fun selectSection(section: String?) {
+    /**
+     * 分类切换的统一入口。
+     * moveFocus=true：遥控器确认/点击后把焦点交给右侧首项；
+     * moveFocus=false：只是焦点在左侧分类上移动，右侧列表联动刷新，焦点仍留在左侧。
+     */
+    private fun selectSection(section: String?, moveFocus: Boolean = true) {
         val target = section
-            ?: ChannelNames.SEC_SAT
-        if (target !in ChannelNames.KNOWN_SECTIONS) {
+        if (target != null && target !in ChannelNames.KNOWN_SECTIONS) {
             android.util.Log.w("CineBoxSection", "unknown section clicked: $target")
             return
         }
+        val changed = selectedSection != target
         android.util.Log.i(
             "CineBoxSection",
-            "click section=$target before=$selectedSection channels=${channels.size} " +
-                "visible=${visibleChannels().size} adapter=${channelAdapter.itemCount}"
+            "select section=$target moveFocus=$moveFocus changed=$changed before=$selectedSection " +
+                "channels=${channels.size} visible=${visibleChannels().size} adapter=${channelAdapter.itemCount}"
         )
-        selectedSection = target
-        onlyHd = false
-        renderHdFilter()
-        renderChannels()
-        grid.scrollToPosition(0)
-        focusFirstChannel()
+        if (changed) {
+            selectedSection = target
+            onlyHd = false
+            renderHdFilter()
+            renderChannels()
+            grid.scrollToPosition(0)
+            if (moveFocus) {
+                focusFirstChannel()
+            } else {
+                restoreSectionFocus(target)
+            }
+        } else if (!moveFocus) {
+            restoreSectionFocus(target)
+        }
         android.util.Log.i(
             "CineBoxSection",
             "after section=$selectedSection visible=${visibleChannels().size} " +
                 "adapter=${channelAdapter.itemCount} first=${channelAdapter.firstChannelPosition()} " +
                 "title=${currentSectionTitle.text}"
         )
+    }
+
+    private fun sectionTag(section: String?): String =
+        "section:${section ?: "__all__"}"
+
+    private fun restoreSectionFocus(section: String?) {
+        val tag = sectionTag(section)
+        sectionBar.post {
+            val view = sectionBar.findViewWithTag<View>(tag)
+            if (view != null) view.requestFocus()
+        }
     }
 
     /** 媒体库统一出口：过滤与空状态只维护一份逻辑 */
@@ -496,61 +580,86 @@ class MainActivity : Activity() {
             .distinct()
             .sortedBy { ChannelNames.sectionRank(it) }
 
-        sectionBar.removeAllViews()
         val entries = ArrayList<Pair<String?, String>>()
         entries.add(Pair(null, "全部"))
         ordered.forEach { entries.add(Pair(it, sectionLabel(it))) }
 
-        val density = resources.displayMetrics.density
-        entries.forEach { (key, name) ->
-            val active = selectedSection == key
-            val tv = TextView(this)
-            val count = if (key == null) channels.size else (counts[key] ?: 0)
-            tv.text = if (count > 0) "$name $count" else "$name 0"
-            tv.textSize = 15f
-            tv.gravity = android.view.Gravity.CENTER_VERTICAL
-            tv.setPadding(
-                (16 * density).toInt(), (13 * density).toInt(),
-                (16 * density).toInt(), (13 * density).toInt()
-            )
-            tv.isFocusable = true
-            tv.isClickable = true
-            val lp = android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            lp.bottomMargin = (8 * density).toInt()
-            tv.layoutParams = lp
+        // 焦点在分类之间移动时只更新文字/高亮，不重建整列。重建会让旧 View 失焦、
+        // 新 View 再 post 抢焦，电视遥控器上容易出现“分类变了但列表没跟上/焦点丢失”。
+        val existing = (0 until sectionBar.childCount).mapNotNull {
+            sectionBar.getChildAt(it) as? TextView
+        }
+        val structureSame = existing.size == entries.size &&
+            entries.indices.all { i -> existing[i].tag == sectionTag(entries[i].first) }
 
-            val paint = {
-                val focused = tv.isFocused
-                when {
-                    active -> {
-                        tv.background = resources.getDrawable(R.drawable.bg_section_selected)
-                        tv.setTextColor(resources.getColor(R.color.text_on_accent))
-                    }
-                    focused -> {
-                        tv.background = resources.getDrawable(R.drawable.bg_section_focused)
-                        tv.setTextColor(resources.getColor(R.color.accent))
-                    }
-                    else -> {
-                        tv.background = resources.getDrawable(R.drawable.bg_section)
-                        tv.setTextColor(resources.getColor(R.color.text_primary))
-                    }
-                }
+        if (!structureSame) {
+            sectionBar.removeAllViews()
+            entries.forEach { (key, name) ->
+                sectionBar.addView(createSectionView(key, name, counts[key] ?: 0))
             }
-            tv.onFocusChangeListener = View.OnFocusChangeListener { _, _ -> paint() }
-            tv.setOnClickListener {
-                android.util.Log.i(
-                    "CineBoxSection",
-                    "section view clicked key=$key text=${tv.text} active=${selectedSection == key}"
-                )
-                // 点哪个分类就立刻切到哪组：先更新选中态并重建列表，再归零滚动、把焦点移到首项
-                selectSection(key)
+        } else {
+            entries.forEachIndexed { i, (key, name) ->
+                val tv = existing[i]
+                val count = if (key == null) channels.size else (counts[key] ?: 0)
+                tv.text = if (count > 0) "$name $count" else "$name 0"
+                paintSectionView(tv, key)
             }
-            TvFocus.attach(tv)
-            paint()
-            sectionBar.addView(tv)
+        }
+    }
+
+    private fun createSectionView(key: String?, name: String, count: Int): TextView {
+        val density = resources.displayMetrics.density
+        val tv = TextView(this)
+        tv.text = if (count > 0) "$name $count" else "$name 0"
+        tv.textSize = 15f
+        tv.gravity = android.view.Gravity.CENTER_VERTICAL
+        tv.setPadding(
+            (16 * density).toInt(), (13 * density).toInt(),
+            (16 * density).toInt(), (13 * density).toInt()
+        )
+        tv.isFocusable = true
+        tv.isClickable = true
+        val lp = android.widget.LinearLayout.LayoutParams(
+            android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        lp.bottomMargin = (8 * density).toInt()
+        tv.layoutParams = lp
+        tv.tag = sectionTag(key)
+        tv.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
+            paintSectionView(tv, key)
+            // 焦点在左侧分类间移动时，右侧列表立即联动；不把焦点抢到右侧
+            if (hasFocus) selectSection(key, false)
+        }
+        tv.setOnClickListener {
+            android.util.Log.i(
+                "CineBoxSection",
+                "section view clicked key=$key text=${tv.text} active=${selectedSection == key}"
+            )
+            // 遥控器确认/点击后切到该组，并把焦点交给右侧首项
+            selectSection(key, true)
+        }
+        TvFocus.attach(tv)
+        paintSectionView(tv, key)
+        return tv
+    }
+
+    private fun paintSectionView(tv: TextView, key: String?) {
+        val active = selectedSection == key
+        val focused = tv.isFocused
+        when {
+            active -> {
+                tv.background = resources.getDrawable(R.drawable.bg_section_selected)
+                tv.setTextColor(resources.getColor(R.color.text_on_accent))
+            }
+            focused -> {
+                tv.background = resources.getDrawable(R.drawable.bg_section_focused)
+                tv.setTextColor(resources.getColor(R.color.accent))
+            }
+            else -> {
+                tv.background = resources.getDrawable(R.drawable.bg_section)
+                tv.setTextColor(resources.getColor(R.color.text_primary))
+            }
         }
     }
 
@@ -647,7 +756,8 @@ class MainActivity : Activity() {
         TvFocus.attach(rowUpstream)
         findViewById<TextView>(R.id.upstream_state)?.let { tv ->
             val n = maintainStore.upstreams.size
-            tv.text = if (n == 0) getString(R.string.settings_upstream_desc) else "$n 个上游清单，点击编辑"
+            tv.text = if (n == 0) getString(R.string.settings_upstream_desc)
+            else "$n 个上游清单，点击编辑"
         }
 
         val rowUpdate = findViewById<View>(R.id.row_update)
@@ -1011,7 +1121,7 @@ class MainActivity : Activity() {
 
     /** 冷启动自动进播放态：优先续播上次频道，否则挑第一个卫视台；只触发一次 */
     private fun autoPlayEntryChannel() {
-        if (autoplayStarted) return
+        if (autoplayStarted || autoPlaySuppressed) return
         if (channels.isEmpty()) return
         autoplayStarted = true
         val historyUrl = historyStore.recent(1).firstOrNull()?.url
@@ -1174,7 +1284,7 @@ class MainActivity : Activity() {
     }
 
     private fun firstUrl(text: String): String? =
-        Regex("""https?://[^\s\"'<>]+""").find(text)?.value
+        Regex("""https?://[^\s"')<>]+""").find(text)?.value
 
     // ---------------- 源自动维护 ----------------
 
@@ -1268,7 +1378,7 @@ class MainActivity : Activity() {
 
     /**
      * 覆盖安装或版本号变化时，在读取崩溃日志之前主动清掉旧 crash-last.txt。
-     * 1.9.4 那次被 ROM 拉黑的残留堆栈会一直挂着，每次启动都被旧日志误导成"又崩了"。
+     * 否则 1.9.4 那次被 ROM 拉黑的残留堆栈会一直挂着，每次启动都被旧日志误导成"又崩了"。
      * 同一版本内再次启动则保留日志，真实崩溃仍然能在下次启动时看到。
      */
     private fun clearCrashIfVersionChanged() {
@@ -1314,5 +1424,8 @@ class MainActivity : Activity() {
 
         /** 10 分钟内重复启动不重复拉取 */
         private const val AUTO_REFRESH_MIN_GAP_MS = 10L * 60L * 1000L
+
+        /** 右侧导航卡片 5 秒无操作自动收回 */
+        private const val NAV_IDLE_MS = 5_000L
     }
 }
