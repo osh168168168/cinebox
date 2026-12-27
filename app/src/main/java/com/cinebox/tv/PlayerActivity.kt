@@ -699,6 +699,7 @@ class PlayerActivity : Activity() {
         }
         sourceButton = findViewById(R.id.btn_switch_source)
         sourceButton?.setOnClickListener {
+            lastControlsInteraction = SystemClock.elapsedRealtime()
             openSourcePicker()
             showControls()
         }
@@ -1229,10 +1230,14 @@ class PlayerActivity : Activity() {
             KeyEvent.KEYCODE_DPAD_CENTER,
             KeyEvent.KEYCODE_ENTER,
             KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                // 焦点在控制按钮上：交给按钮自己响应（触发对应点击）
-                if (onControl) return super.onKeyDown(keyCode, event)
-                // 画面上按确认：调出底部控制栏，焦点落在最左侧第一项
-                enterControlBar()
+                // 焦点在控制按钮上：显式触发该按钮自己的点击（切换源 / 频道列表 / 播放等）。
+                // 不依赖 ROM 对 TextView 确认键的默认处理，避免按确认无反应。
+                if (onControl) {
+                    focus?.performClick()
+                    return true
+                }
+                // 画面上按确认：恢复原有用途，打开频道节目菜单。
+                openChannelMenu()
                 return true
             }
 
@@ -1249,21 +1254,22 @@ class PlayerActivity : Activity() {
                 if (onControl || isSeekControl) {
                     return super.onKeyDown(keyCode, event)
                 }
-                seekBy(SEEK_STEP_MS)
-                showControls()
+                // 画面上按右键 = 调出底部控制栏，焦点落在最左边第一项，之后用左右键在栏内选。
+                // 不再顺手快进 10 秒，避免用户只想选源却把节目跳走了。
+                enterControlBar()
                 return true
             }
 
             KeyEvent.KEYCODE_DPAD_DOWN -> {
-                // 焦点在控制栏：方向键只在栏内移动，不切台；回到画面后才切下一台
-                if (onControl) return super.onKeyDown(keyCode, event)
+                // 焦点在控制栏/进度条：方向键只在栏内移动，不切台；回到画面后才切下一台
+                if (onControl || isSeekControl) return super.onKeyDown(keyCode, event)
                 if (event.repeatCount == 0) nextChannel()
                 return true
             }
 
             KeyEvent.KEYCODE_DPAD_UP -> {
                 // 焦点在控制栏：上键离开控制栏回到画面焦点，不切上一台
-                if (onControl) {
+                if (onControl || isSeekControl) {
                     playerView.requestFocus()
                     return true
                 }
