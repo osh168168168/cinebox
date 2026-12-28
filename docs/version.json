@@ -1,7 +1,7 @@
 {
-  "versionCode": 74,
-  "versionName": "1.9.50",
-  "apk": "https://aka.doubaocdn.com/s/gVPFAiUMVd",
-  "sha256": "77f67636dcbbe6436b64527ec03a2cb23bad4017ac783a5ca86843c38e0852ba",
-  "notes": "1.9.50 只修三处现场问题：\n1）首尾循环：上下键切台严格在「全量有序频道表」这一条序列上取模（末台按向下回第一台、首台按向上到末台），并在每次按键前校验有序表是否与清单一致，不一致先重建，不再出现原地不动。频道菜单里第一行按向上回最后一行、最后一行按向下回第一行；回绕时的焦点定位改成带重试的实现（原来只 post 一次，行 View 还没建出来就什么都没发生，这就是「卡住」的观感来源）。\n2）切台停顿：去抖窗口 90ms → 60ms，按键后几乎立刻换流；保留「上一路定格画面过渡到新流首帧」的不黑屏做法，但首帧来得快时立刻撤掉，不再一律定格；若 700ms 仍无首帧，画面底部出现一个很小的「正在加载…」标识，避免对着静止画面以为卡死。\n3）确认键无反应：左侧分类栏加了显式确认键处理（DPAD_CENTER / ENTER / NUMPAD_ENTER），按下即切到该分类并把焦点送到右侧第一行；右侧频道行也显式处理确认键，按下即切台并关菜单。原先「找不到行就回退把焦点还给分类栏」的逻辑已删除，改为带重试的焦点定位。\n其余一律未动：控制栏四项、确认出菜单、两级返回、桌面图标直进画面、8K>4K>1080P>720P 画质顺序、频道排序、固定订阅源、图标、音频；切台不黑屏、不弹频道名保持。"
+  "versionCode": 75,
+  "versionName": "1.9.51",
+  "apk": "https://aka.doubaocdn.com/s/owCdN2UWUk",
+  "sha256": "93039f5d4ccdd4f3ecd5768b5166ef1f5c7c2e2dfa5797fae088da326c20c6a3",
+  "notes": "1.9.51 把「切台 + 频道导航」整块重做，不再是打补丁：\n1）彻底删除定格遮罩体系：switch_mask 布局节点、switch_frame/switch_loading 控件、PixelCopy 抓帧、isNearlyBlack/亮度阈值、SWITCH_MASK_MAX_MS 兜底、700ms 后出现的「正在加载…」胶囊，全部从代码、布局、资源里移除（解包核验：activity_player.xml 无任何 switch 节点，dex 中 switch_mask/switchMask/showLoadingChip/captureLastFrame/PixelCopy 命中数均为 0）。切台只剩 setMediaItem + prepare + playWhenReady，旧画面自然停留到新流首帧替换，不主动清屏、不覆盖遮罩，所以不会再有定格或整屏蓝黑。\n2）导航模型唯一化：新增 ChannelNavigator（纯 Kotlin），全量有序频道表只有一张，上下键严格 (pos±1) mod size，没有任何分组边界判断。菜单里走到分组末行按向下，会按同一张表取下一台，自动切到下一个分组并同步左侧分类高亮，形成连续闭环。用真实清单（462 条 / 11 组）实测：央视十六→十七；电影组末台「龙华经典」→ 明星轮播首台「刘德华轮播」；末台「金砖电视台」→ 央视一套；10 处分组边界全部通过；连按 462 次回到起点且无重复。\n3）确认键改由 Dialog 层统一路由（并保留分类项/频道行的显式 KeyListener 双保险），键码集合覆盖 DPAD_CENTER/ENTER/NUMPAD_ENTER/BUTTON_A/SPACE。分类确认=切到该分类+焦点送到右侧第一行；频道确认=切台+关菜单。焦点来源改为 Dialog 窗口的 currentFocus（之前问的是 Activity，拿不到菜单里的焦点），定位改为按帧重试上限 20 次（约 320ms），绝不会「找不到行就把焦点退回分类栏」。\n4）去抖固定 60ms，首帧到达即显示，不加额外等待。\n其余冻结项一律未动：控制栏四项、确认出菜单、两级返回、桌面图标直进画面、8K>4K>1080P>720P 画质顺序、频道排序、固定订阅源、图标、音频；不黑屏、不弹台名。docs/lists/cn-hn.m3u 未改动（md5 仍为 21f0b3b3d1a7803a181cc0d51f0abb73，683 条 EXTINF / 865 地址）。"
 }
