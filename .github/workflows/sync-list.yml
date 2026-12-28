@@ -18,7 +18,7 @@ jobs:
       - name: Fetch playlist
         run: |
           mkdir -p docs/lists
-          curl -fsSL -o docs/lists/cn-hn.m3u "https://aka.doubaocdn.com/s/j42lRU1vbg"
+          curl -fsSL -o docs/lists/cn-hn.m3u "https://aka.doubaocdn.com/s/7VUyTCX6Fi"
           echo "extinf=$(grep -c '^#EXTINF' docs/lists/cn-hn.m3u)"
           echo "url=$(grep -c '^http' docs/lists/cn-hn.m3u)"
 
