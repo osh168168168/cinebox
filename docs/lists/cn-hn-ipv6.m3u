@@ -1242,9 +1242,9 @@ https://cdn4.skygo.mn/live/disk1/Lotus/HLSv3-FTA/Lotus.m3u8
 #EXTINF:-1 tvg-name="美好生活台" group-title="港澳台",美好生活台
 https://5ddce30eb4b55.streamlock.net/bltvhd/bltv1/playlist.m3u8
 #EXTINF:-1 tvg-name="Love Nature HD" group-title="海外",Love Nature HD
-https://mumbai-edge.smartplaytv.in/LoveNature/index.m3u8
-#EXTINF:-1 tvg-name="Love Nature HD" group-title="海外",Love Nature HD
 https://jmp2.uk/plu-66df8a29b25d2b0008fc5fe0.m3u8
+#EXTINF:-1 tvg-name="Love Nature HD" group-title="海外",Love Nature HD
+https://mumbai-edge.smartplaytv.in/LoveNature/index.m3u8
 #EXTINF:-1 tvg-name="中国旅游" group-title="海外",中国旅游
 https://fastlive.cctvplus.com/out/v1/ca6f9297b7314a63959435028af287fc/index.m3u8
 #EXTINF:-1 tvg-name="新加坡亚洲新闻台" group-title="海外",新加坡亚洲新闻台
@@ -1334,9 +1334,9 @@ https://hrtv.118138.xyz/hr/6Z2W5aSp55S15b2x.m3u8
 #EXTINF:-1 tvg-name="龙华电影" group-title="电影",龙华电影
 http://8.fast.hidns.vip/163189/lhdy
 #EXTINF:-1 tvg-name="龙华电影" group-title="电影",龙华电影
-http://cdn5.163189.xyz/163189/lhdy
-#EXTINF:-1 tvg-name="龙华电影" group-title="电影",龙华电影
 https://hrtv.118138.xyz/hr/6b6Z5Y2O55S15b2x.m3u8
+#EXTINF:-1 tvg-name="龙华电影" group-title="电影",龙华电影
+http://cdn5.163189.xyz/163189/lhdy
 #EXTINF:-1 tvg-name="龙华经典" group-title="电影",龙华经典
 https://8.fast.hidns.vip/163189/lhjd
 #EXTINF:-1 tvg-name="龙华经典" group-title="电影",龙华经典
@@ -1344,13 +1344,13 @@ http://cdn5.163189.xyz/163189/lhjd
 #EXTINF:-1 tvg-name="龙华经典" group-title="电影",龙华经典
 https://hrtv.118138.xyz/hr/6b6Z5Y2O57uP5YW4.m3u8
 #EXTINF:-1 tvg-name="龙华洋片" group-title="电影",龙华洋片
-https://8.fast.hidns.vip/163189/lhyp
-#EXTINF:-1 tvg-name="龙华洋片" group-title="电影",龙华洋片
 http://cdn5.163189.xyz/163189/lhyp
-#EXTINF:-1 tvg-name="东森洋片台" group-title="电影",东森洋片台
-https://hrtv.118138.xyz/hr/5Lic5qOu5rSL54mH.m3u8
+#EXTINF:-1 tvg-name="龙华洋片" group-title="电影",龙华洋片
+https://8.fast.hidns.vip/163189/lhyp
 #EXTINF:-1 tvg-name="东森洋片台" group-title="电影",东森洋片台
 http://45.192.97.170:8880/play/153416.m3u8
+#EXTINF:-1 tvg-name="东森洋片台" group-title="电影",东森洋片台
+https://hrtv.118138.xyz/hr/5Lic5qOu5rSL54mH.m3u8
 #EXTINF:-1 tvg-name="TVB经典台" group-title="电影",TVB经典台
 https://hrtv.118138.xyz/hr/VFZC57uP5YW45Y-w.m3u8
 #EXTINF:-1 tvg-name="民视影剧台" group-title="电影",民视影剧台
