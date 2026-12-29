@@ -40,8 +40,6 @@ https://ldocctvwbcdtxy.liveplay.myqcloud.com/ldocctvwbcd/cdrmldcctv7_1_td.m3u8
 #EXTINF:-1 tvg-name="央视七套 国防军事" group-title="央视",央视七套 国防军事
 http://45.192.97.170:8880/play/265873.m3u8
 #EXTINF:-1 tvg-name="央视八套 电视剧" group-title="央视",央视八套 电视剧
-http://107.150.60.122/live/cctv8k.m3u8
-#EXTINF:-1 tvg-name="央视八套 电视剧" group-title="央视",央视八套 电视剧
 https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-8-HQ/G_CCTV-8-HQ.m3u8
 #EXTINF:-1 tvg-name="央视八套 电视剧" group-title="央视",央视八套 电视剧
 http://183.129.255.66:8480/hls/9/index.m3u8
@@ -115,8 +113,6 @@ http://183.129.255.66:8480/hls/18/index.m3u8
 http://45.192.97.170:8880/play/265882.m3u8
 #EXTINF:-1 tvg-name="央视四套 中文国际" group-title="央视",央视四套 中文国际
 http://104.152.209.49:8181/720p/cctv4k.m3u8
-#EXTINF:-1 tvg-name="央视四套 中文国际" group-title="央视",央视四套 中文国际
-http://107.150.60.122/live/cctv4ka.m3u8
 #EXTINF:-1 tvg-name="央视四套 中文国际" group-title="央视",央视四套 中文国际
 http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-4-HQ/G_CCTV-4-HQ.m3u8
 #EXTINF:-1 tvg-name="央视四套 中文国际" group-title="央视",央视四套 中文国际
@@ -1361,3 +1357,115 @@ https://hrtv.118138.xyz/hr/VFZC57uP5YW45Y-w.m3u8
 https://hrtv.118138.xyz/hr/5rCR6KeG5b2x5Ymn.m3u8
 #EXTINF:-1 tvg-name="中视经典" group-title="电影",中视经典
 http://167.88.62.43:64008/0.ts
+#EXTINF:-1 tvg-name="成龙轮播" group-title="明星轮播",成龙轮播
+http://cfss.cc/cdn/huya/11342386.flv
+#EXTINF:-1 tvg-name="周星驰轮播" group-title="明星轮播",周星驰轮播
+http://cfss.cc/cdn/huya/11342412.flv
+#EXTINF:-1 tvg-name="周星驰轮播备用" group-title="明星轮播",周星驰轮播备用
+http://cfss.cc/cdn/huya/11336587.flv
+#EXTINF:-1 tvg-name="刘德华轮播" group-title="明星轮播",刘德华轮播
+http://cfss.cc/cdn/huya/11342424.flv
+#EXTINF:-1 tvg-name="周润发轮播" group-title="明星轮播",周润发轮播
+http://cfss.cc/cdn/huya/11342387.flv
+#EXTINF:-1 tvg-name="洪金宝轮播" group-title="明星轮播",洪金宝轮播
+http://cfss.cc/cdn/huya/11279251.flv
+#EXTINF:-1 tvg-name="林正英轮播" group-title="明星轮播",林正英轮播
+http://cfss.cc/cdn/huya/11342421.flv
+#EXTINF:-1 tvg-name="李连杰轮播" group-title="明星轮播",李连杰轮播
+http://cfss.cc/cdn/huya/11342390.flv
+#EXTINF:-1 tvg-name="梁家辉轮播" group-title="明星轮播",梁家辉轮播
+http://cfss.cc/cdn/huya/11342429.flv
+#EXTINF:-1 tvg-name="甄子丹轮播" group-title="明星轮播",甄子丹轮播
+http://cfss.cc/cdn/huya/11352935.flv
+#EXTINF:-1 tvg-name="古天乐轮播" group-title="明星轮播",古天乐轮播
+http://cfss.cc/cdn/huya/11602041.flv
+#EXTINF:-1 tvg-name="沈腾轮播" group-title="明星轮播",沈腾轮播
+http://cfss.cc/cdn/huya/11601968.flv
+#EXTINF:-1 tvg-name="黄渤轮播" group-title="明星轮播",黄渤轮播
+http://cfss.cc/cdn/huya/11352876.flv
+#EXTINF:-1 tvg-name="许冠英轮播" group-title="明星轮播",许冠英轮播
+http://cfss.cc/cdn/huya/11601972.flv
+#EXTINF:-1 tvg-name="周海媚轮播" group-title="明星轮播",周海媚轮播
+http://cfss.cc/cdn/huya/11279247.flv
+#EXTINF:-1 tvg-name="王晶轮播" group-title="明星轮播",王晶轮播
+http://cfss.cc/cdn/huya/11602058.flv
+#EXTINF:-1 tvg-name="巨石强森轮播" group-title="明星轮播",巨石强森轮播
+http://cfss.cc/cdn/huya/21059581.flv
+#EXTINF:-1 tvg-name="五福星轮播" group-title="明星轮播",五福星轮播
+http://cfss.cc/cdn/huya/11282233.flv
+#EXTINF:-1 tvg-name="港片轮播" group-title="电影",港片轮播
+http://cfss.cc/cdn/huya/11602043.flv
+#EXTINF:-1 tvg-name="枪战轮播" group-title="电影",枪战轮播
+http://cfss.cc/cdn/huya/21059579.flv
+#EXTINF:-1 tvg-name="警匪轮播" group-title="电影",警匪轮播
+http://cfss.cc/cdn/huya/11352886.flv
+#EXTINF:-1 tvg-name="武侠轮播" group-title="电影",武侠轮播
+http://cfss.cc/cdn/huya/11342427.flv
+#EXTINF:-1 tvg-name="喜剧轮播" group-title="电影",喜剧轮播
+http://cfss.cc/cdn/huya/11352877.flv
+#EXTINF:-1 tvg-name="战争轮播" group-title="电影",战争轮播
+http://cfss.cc/cdn/huya/21059592.flv
+#EXTINF:-1 tvg-name="漫威轮播" group-title="电影",漫威轮播
+http://cfss.cc/cdn/huya/11602034.flv
+#EXTINF:-1 tvg-name="怪兽轮播" group-title="电影",怪兽轮播
+http://cfss.cc/cdn/huya/21059577.flv
+#EXTINF:-1 tvg-name="谍战轮播" group-title="电影",谍战轮播
+http://cfss.cc/cdn/huya/21059585.flv
+#EXTINF:-1 tvg-name="罪犯轮播" group-title="电影",罪犯轮播
+http://cfss.cc/cdn/huya/11352962.flv
+#EXTINF:-1 tvg-name="热血轮播" group-title="电影",热血轮播
+http://cfss.cc/cdn/huya/11352934.flv
+#EXTINF:-1 tvg-name="玄幻轮播" group-title="电影",玄幻轮播
+http://cfss.cc/cdn/huya/11342414.flv
+#EXTINF:-1 tvg-name="宇宙轮播" group-title="电影",宇宙轮播
+http://cfss.cc/cdn/huya/11342428.flv
+#EXTINF:-1 tvg-name="救援轮播" group-title="电影",救援轮播
+http://cfss.cc/cdn/huya/21059594.flv
+#EXTINF:-1 tvg-name="海盗轮播" group-title="电影",海盗轮播
+http://cfss.cc/cdn/huya/21059595.flv
+#EXTINF:-1 tvg-name="小鬼头轮播" group-title="电影",小鬼头轮播
+http://cfss.cc/cdn/huya/11352963.flv
+#EXTINF:-1 tvg-name="国产轮播" group-title="电影",国产轮播
+http://cfss.cc/cdn/huya/11352973.flv
+#EXTINF:-1 tvg-name="放映厅轮播" group-title="电影",放映厅轮播
+http://cfss.cc/cdn/huya/11602077.flv
+#EXTINF:-1 tvg-name="动漫轮播" group-title="电影",动漫轮播
+http://cfss.cc/cdn/huya/10279885.flv
+#EXTINF:-1 tvg-name="白鹿原轮播" group-title="其它",白鹿原轮播
+http://cfss.cc/cdn/huya/11342416.flv
+#EXTINF:-1 tvg-name="陈情令轮播" group-title="其它",陈情令轮播
+http://cfss.cc/cdn/huya/29465862.flv
+#EXTINF:-1 tvg-name="创世纪轮播" group-title="其它",创世纪轮播
+http://cfss.cc/cdn/huya/29465852.flv
+#EXTINF:-1 tvg-name="大染坊轮播" group-title="其它",大染坊轮播
+http://cfss.cc/cdn/huya/11602086.flv
+#EXTINF:-1 tvg-name="盗墓轮播" group-title="其它",盗墓轮播
+http://cfss.cc/cdn/huya/21059552.flv
+#EXTINF:-1 tvg-name="封神榜轮播" group-title="其它",封神榜轮播
+http://cfss.cc/cdn/huya/29465849.flv
+#EXTINF:-1 tvg-name="将夜轮播" group-title="其它",将夜轮播
+http://cfss.cc/cdn/huya/11352885.flv
+#EXTINF:-1 tvg-name="亮剑轮播" group-title="其它",亮剑轮播
+http://cfss.cc/cdn/huya/30080238.flv
+#EXTINF:-1 tvg-name="庆余年轮播" group-title="其它",庆余年轮播
+http://cfss.cc/cdn/huya/11352960.flv
+#EXTINF:-1 tvg-name="如懿传轮播" group-title="其它",如懿传轮播
+http://cfss.cc/cdn/huya/29465868.flv
+#EXTINF:-1 tvg-name="渗透轮播" group-title="其它",渗透轮播
+http://cfss.cc/cdn/huya/30080244.flv
+#EXTINF:-1 tvg-name="铁梨花轮播" group-title="其它",铁梨花轮播
+http://cfss.cc/cdn/huya/11352912.flv
+#EXTINF:-1 tvg-name="问心轮播" group-title="其它",问心轮播
+http://cfss.cc/cdn/huya/11352890.flv
+#EXTINF:-1 tvg-name="西游记轮播" group-title="其它",西游记轮播
+http://cfss.cc/cdn/huya/29465859.flv
+#EXTINF:-1 tvg-name="洗冤录轮播" group-title="其它",洗冤录轮播
+http://cfss.cc/cdn/huya/29465851.flv
+#EXTINF:-1 tvg-name="寻秦记轮播" group-title="其它",寻秦记轮播
+http://cfss.cc/cdn/huya/29465848.flv
+#EXTINF:-1 tvg-name="芈月传轮播" group-title="其它",芈月传轮播
+http://cfss.cc/cdn/huya/11352975.flv
+#EXTINF:-1 tvg-name="长相思轮播" group-title="其它",长相思轮播
+http://cfss.cc/cdn/huya/11336593.flv
+#EXTINF:-1 tvg-name="征服轮播" group-title="其它",征服轮播
+http://cfss.cc/cdn/huya/30311494.flv
