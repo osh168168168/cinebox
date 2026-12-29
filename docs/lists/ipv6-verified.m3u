@@ -247,8 +247,14 @@ https://0472.org/hls/cgtn.m3u8
 http://english-livetx.cgtn.com/hls/yypdyyctzb_hd.m3u8
 #EXTINF:-1 group-title="地方台",CGTN
 https://amg00405-rakutentv-cgtn-rakuten-i9tar.amagi.tv/master.m3u8
+#EXTINF:-1 group-title="地方台",张靓颖
+https://txmov2.a.kwimgs.com/bs3/video-hls/5226990353335003051_hlsb.m3u8
 #EXTINF:-1 group-title="地方台",刀郎
 https://txmov2.a.kwimgs.com/bs3/video-hls/5216857256107793702_hlsb.m3u8
+#EXTINF:-1 group-title="地方台",郑源
+https://txmov2.a.kwimgs.com/bs3/video-hls/5190680082130232958_hlsb.m3u8
+#EXTINF:-1 group-title="地方台",李玉刚
+https://txmov2.a.kwimgs.com/bs3/video-hls/5223612653165060930_hlsb.m3u8
 #EXTINF:-1 group-title="地方台",魏新雨
 https://txmov2.a.kwimgs.com/bs3/video-hls/5222486754983143980_hlsb.m3u8
 #EXTINF:-1 group-title="地方台",董贞
@@ -511,6 +517,8 @@ https://d3e05csss9c272.cloudfront.net/out/v1/f0bf71c57581470fb9379f603e8f5d83/CG
 https://epg.pw/stream/8770e89223a086eb1b8a0c931e42296d772a8069ad3eb72540e0c434e7cb3e93.m3u8
 #EXTINF:-1 group-title="港澳台",台湾原住民电视台
 https://streamipcfapp.akamaized.net/live/_definst_/live_720/key_b1500.m3u8
+#EXTINF:-1 group-title="海外",Love Nature HD
+https://jmp2.uk/plu-66df8a29b25d2b0008fc5fe0.m3u8
 #EXTINF:-1 group-title="海外",中国旅游
 https://fastlive.cctvplus.com/out/v1/ca6f9297b7314a63959435028af287fc/index.m3u8
 #EXTINF:-1 group-title="海外",新加坡亚洲新闻台
@@ -535,17 +543,19 @@ https://live.metshop.top/douyu/3949681
 https://live.metshop.top/huya/11352879
 #EXTINF:-1 group-title="少儿",PBS Kids
 https://livestream.pbskids.org/out/v1/14507d931bbe48a69287e4850e53443c/est.m3u8
+#EXTINF:-1 group-title="少儿",LEGO Kids
+https://jmp2.uk/plu-60fb01a24795a6000762fe83.m3u8
+#EXTINF:-1 group-title="少儿",Pluto TV Kids
+https://jmp2.uk/plu-5f1214a637c6fd00079c652f.m3u8
 #EXTINF:-1 tvg-name="美亚电影" group-title="电影",美亚电影
 https://epg.pw/stream/36b38b4c010474566de14e477a1113b335f32a4e5811548b7119b289ab05f5dd.m3u8
 #EXTINF:-1 tvg-name="东森电影台" group-title="电影",东森电影台
 https://hrtv.118138.xyz/hr/5Lic5qOu55S15b2x.m3u8
+#EXTINF:-1 tvg-name="纬来电影台" group-title="电影",纬来电影台
+https://hrtv.118138.xyz/hr/57qs5p2l55S15b2x.m3u8
 #EXTINF:-1 tvg-name="龙华电影" group-title="电影",龙华电影
 http://8.fast.hidns.vip/163189/lhdy
+#EXTINF:-1 tvg-name="龙华电影" group-title="电影",龙华电影
+https://hrtv.118138.xyz/hr/6b6Z5Y2O55S15b2x.m3u8
 #EXTINF:-1 tvg-name="龙华经典" group-title="电影",龙华经典
 https://8.fast.hidns.vip/163189/lhjd
-#EXTINF:-1 tvg-name="龙华洋片" group-title="电影",龙华洋片
-https://8.fast.hidns.vip/163189/lhyp
-#EXTINF:-1 tvg-name="东森洋片台" group-title="电影",东森洋片台
-https://hrtv.118138.xyz/hr/5Lic5qOu5rSL54mH.m3u8
-#EXTINF:-1 tvg-name="TVB经典台" group-title="电影",TVB经典台
-https://hrtv.118138.xyz/hr/VFZC57uP5YW45Y-w.m3u8
