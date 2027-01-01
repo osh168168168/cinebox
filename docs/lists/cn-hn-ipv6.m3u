@@ -42,9 +42,9 @@ http://45.192.97.170:8880/play/265873.m3u8
 #EXTINF:-1 tvg-name="央视八套 电视剧" group-title="央视",央视八套 电视剧
 https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-8-HQ/G_CCTV-8-HQ.m3u8
 #EXTINF:-1 tvg-name="央视八套 电视剧" group-title="央视",央视八套 电视剧
-http://183.129.255.66:8480/hls/9/index.m3u8
-#EXTINF:-1 tvg-name="央视八套 电视剧" group-title="央视",央视八套 电视剧
 http://gmxw.7766.org:808/hls/96/index.m3u8
+#EXTINF:-1 tvg-name="央视八套 电视剧" group-title="央视",央视八套 电视剧
+http://183.129.255.66:8480/hls/9/index.m3u8
 #EXTINF:-1 tvg-name="央视九套 纪录" group-title="央视",央视九套 纪录
 http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-9-HQ/G_CCTV-9-HQ.m3u8
 #EXTINF:-1 tvg-name="央视九套 纪录" group-title="央视",央视九套 纪录
@@ -64,23 +64,21 @@ http://45.192.97.170:8880/play/265876.m3u8
 #EXTINF:-1 tvg-name="央视十一套 戏曲" group-title="央视",央视十一套 戏曲
 http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-11-HQ/G_CCTV-11-HQ.m3u8
 #EXTINF:-1 tvg-name="央视十一套 戏曲" group-title="央视",央视十一套 戏曲
-http://183.129.255.66:8480/hls/12/index.m3u8
-#EXTINF:-1 tvg-name="央视十一套 戏曲" group-title="央视",央视十一套 戏曲
 http://219.147.245.238:25480/newlive/live/hls/12/live.m3u8
+#EXTINF:-1 tvg-name="央视十一套 戏曲" group-title="央视",央视十一套 戏曲
+http://183.129.255.66:8480/hls/12/index.m3u8
 #EXTINF:-1 tvg-name="央视十一套 戏曲" group-title="央视",央视十一套 戏曲
 http://45.192.97.170:8880/play/265877.m3u8
 #EXTINF:-1 tvg-name="央视十二套 社会与法" group-title="央视",央视十二套 社会与法
 http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-12-HQ/G_CCTV-12-HQ.m3u8
 #EXTINF:-1 tvg-name="央视十二套 社会与法" group-title="央视",央视十二套 社会与法
-http://183.129.255.66:8480/hls/13/index.m3u8
-#EXTINF:-1 tvg-name="央视十二套 社会与法" group-title="央视",央视十二套 社会与法
 http://49.70.189.165:60001/tsfile/live/0012_1.m3u8?key=txiptv&playlive=1&authid=0
+#EXTINF:-1 tvg-name="央视十二套 社会与法" group-title="央视",央视十二套 社会与法
+http://183.129.255.66:8480/hls/13/index.m3u8
 #EXTINF:-1 tvg-name="央视十二套 社会与法" group-title="央视",央视十二套 社会与法
 http://45.192.97.170:8880/play/265878.m3u8
 #EXTINF:-1 tvg-name="央视十三套 新闻" group-title="央视",央视十三套 新闻
 https://event.pull.hebtv.com/jishi/cp1.m3u8
-#EXTINF:-1 tvg-name="央视十三套 新闻" group-title="央视",央视十三套 新闻
-https://event.pull.hebtv.com/jishi/cp2.m3u8
 #EXTINF:-1 tvg-name="央视十三套 新闻" group-title="央视",央视十三套 新闻
 http://ali-m-l.cztv.com/channels/lantian/channel21/1080p.m3u8
 #EXTINF:-1 tvg-name="央视十三套 新闻" group-title="央视",央视十三套 新闻
@@ -110,15 +108,15 @@ http://183.129.255.66:8480/hls/17/index.m3u8
 #EXTINF:-1 tvg-name="央视十七套 农业农村" group-title="央视",央视十七套 农业农村
 http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-17-HQ/G_CCTV-17-HQ.m3u8
 #EXTINF:-1 tvg-name="央视十七套 农业农村" group-title="央视",央视十七套 农业农村
-http://45.192.97.170:8880/play/265882.m3u8
-#EXTINF:-1 tvg-name="央视十七套 农业农村" group-title="央视",央视十七套 农业农村
 http://183.129.255.66:8480/hls/18/index.m3u8
+#EXTINF:-1 tvg-name="央视十七套 农业农村" group-title="央视",央视十七套 农业农村
+http://45.192.97.170:8880/play/265882.m3u8
 #EXTINF:-1 tvg-name="央视四套 中文国际" group-title="央视",央视四套 中文国际
 http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-4-HQ/G_CCTV-4-HQ.m3u8
 #EXTINF:-1 tvg-name="央视四套 中文国际" group-title="央视",央视四套 中文国际
-http://183.129.255.66:8480/hls/4/index.m3u8
-#EXTINF:-1 tvg-name="央视四套 中文国际" group-title="央视",央视四套 中文国际
 http://104.152.209.49:8181/720p/cctv4k.m3u8
+#EXTINF:-1 tvg-name="央视四套 中文国际" group-title="央视",央视四套 中文国际
+http://183.129.255.66:8480/hls/4/index.m3u8
 #EXTINF:-1 tvg-name="CCTV-4 Europe" group-title="央视",CCTV-4 Europe
 https://dash2.antik.sk/live/test_cctv_tizen/playlist.m3u8
 #EXTINF:-1 tvg-name="CCTV-4 Europe" group-title="央视",CCTV-4 Europe
@@ -129,8 +127,6 @@ https://dash2.antik.sk/live/test_cctv_tizen/playlist.m3u8
 https://r.eu.cdn-redge.media/livehls/oeu/mt/live/cctv_4/live.livx/playlist.m3u8
 #EXTINF:-1 tvg-name="央视五套+ 体育赛事" group-title="央视",央视五套+ 体育赛事
 http://go.kdsvip.top/ysp/cctv5p
-#EXTINF:-1 tvg-name="央视五套+ 体育赛事" group-title="央视",央视五套+ 体育赛事
-https://english-livetx.cgtn.com/hls/yypdjlctzb_hd.m3u8
 #EXTINF:-1 tvg-name="央视五套+ 体育赛事" group-title="央视",央视五套+ 体育赛事
 http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-5PLUS/G_CCTV-5PLUS.m3u8
 #EXTINF:-1 tvg-name="央视五套+ 体育赛事" group-title="央视",央视五套+ 体育赛事
@@ -150,17 +146,15 @@ http://38.75.136.137:98/gslb/dsdqpub/dyjc.m3u8?auth=testpub
 #EXTINF:-1 tvg-name="央视老故事" group-title="央视",央视老故事
 http://112.27.5.218:9901/tsfile/live/1012_1.m3u8
 #EXTINF:-1 tvg-name="CGTN 纪录" group-title="央视",CGTN 纪录
-https://english-livetx.cgtn.com/hls/yypdjlctzb_hd.m3u8
-#EXTINF:-1 tvg-name="CGTN 纪录" group-title="央视",CGTN 纪录
-http://english-livetx.cgtn.com/hls/yypdyyctzb_hd.m3u8
-#EXTINF:-1 tvg-name="CGTN 纪录" group-title="央视",CGTN 纪录
 https://0472.org/hls/cgtnd.m3u8
+#EXTINF:-1 tvg-name="CGTN 纪录" group-title="央视",CGTN 纪录
+https://english-livetx.cgtn.com/hls/yypdjlctzb_hd.m3u8
 #EXTINF:-1 tvg-name="CGTN 英语新闻" group-title="央视",CGTN 英语新闻
 http://english-livetx.cgtn.com/hls/yypdyyctzb_hd.m3u8
-#EXTINF:-1 tvg-name="CGTN 英语新闻" group-title="央视",CGTN 英语新闻
-https://english-livebkali.cgtn.com/live/encgtn_0.m3u8
 #EXTINF:-1 tvg-name="CGTN 英语新闻" group-title="央视",CGTN 英语新闻
 https://0472.org/hls/cgtn.m3u8
+#EXTINF:-1 tvg-name="CGTN 英语新闻" group-title="央视",CGTN 英语新闻
+https://english-livebkali.cgtn.com/live/encgtn_0.m3u8
 #EXTINF:-1 tvg-name="CGTN法语" group-title="央视",CGTN法语
 http://espanol-liveali.cgtn.com/hls/LSveOGBaBw41Ea7ukkVAUdKQ220802LSTexu6xAuFH8VZNBLE1ZNEa220802cd.m3u8
 #EXTINF:-1 tvg-name="CGTN西语" group-title="央视",CGTN西语
@@ -208,13 +202,7 @@ http://183.129.255.66:8480/hls/31/index.m3u8
 #EXTINF:-1 tvg-name="康巴卫视" group-title="卫视",康巴卫视
 http://110.185.237.164:8888/hls/30/index.m3u8
 #EXTINF:-1 tvg-name="延边卫视" group-title="卫视",延边卫视
-http://ali-xwl.cztv.com/live/channel4k2160p.m3u8
-#EXTINF:-1 tvg-name="延边卫视" group-title="卫视",延边卫视
 http://l.cztvcloud.com/channels/lantian/SXxinchang2/720p.m3u8#
-#EXTINF:-1 tvg-name="延边卫视" group-title="卫视",延边卫视
-https://event.pull.hebtv.com:443/live/live101.m3u8
-#EXTINF:-1 tvg-name="延边卫视" group-title="卫视",延边卫视
-https://live.gstv.com.cn/live/oxfhvoy.m3u8
 #EXTINF:-1 tvg-name="延边卫视" group-title="卫视",延边卫视
 https://srs.iyb983.cn/video/CYS/index.m3u8
 #EXTINF:-1 tvg-name="延边卫视" group-title="卫视",延边卫视
@@ -554,8 +542,6 @@ http://ali-m-l.cztv.com/channels/lantian/channel03/720p.m3u8
 #EXTINF:-1 tvg-name="浙江民生" group-title="地方台",浙江民生
 https://ali-xwl.cztv.com/live/channel061080Plxw.m3u8
 #EXTINF:-1 tvg-name="浙江民生" group-title="地方台",浙江民生
-http://ali-vl.cztv.com/channels/lantian/channel008/360p.m3u8
-#EXTINF:-1 tvg-name="浙江民生" group-title="地方台",浙江民生
 https://ali-m-l.cztv.com/channels/lantian/channel006/1080p.m3u8?
 #EXTINF:-1 tvg-name="浙江民生" group-title="地方台",浙江民生
 http://ali-m-l.cztv.com/channels/lantian/channel006/1080p.m3u8
@@ -681,8 +667,6 @@ http://play1-qk.nmtv.cn/live/1735546836103043.m3u8
 http://play1-qk.nmtv.cn/live/1735546299241021.m3u8
 #EXTINF:-1 tvg-name="乌海都市" group-title="地方台",乌海都市
 http://live.wuhainews.org.cn/dssh/sd/live.m3u8
-#EXTINF:-1 tvg-name="乌海都市" group-title="地方台",乌海都市
-http://english-livetx.cgtn.com/hls/yypdyyctzb_hd.m3u8
 #EXTINF:-1 tvg-name="阿拉善新闻" group-title="地方台",阿拉善新闻
 http://play1-qk.nmtv.cn/live/1735547046115053.m3u8
 #EXTINF:-1 tvg-name="新星综合" group-title="地方台",新星综合
@@ -704,13 +688,13 @@ http://play.cec-tv.com.cn/channel/cec-tv3.m3u8
 #EXTINF:-1 tvg-name="CEC健康" group-title="地方台",CEC健康
 http://play.cec-tv.com.cn/channel/cec-tv4.m3u8
 #EXTINF:-1 tvg-name="CGTN" group-title="地方台",CGTN
-http://english-livetx.cgtn.com/hls/yypdyyctzb_hd.m3u8
-#EXTINF:-1 tvg-name="CGTN" group-title="地方台",CGTN
-https://english-livebkali.cgtn.com/live/encgtn_0.m3u8
-#EXTINF:-1 tvg-name="CGTN" group-title="地方台",CGTN
 https://0472.org/hls/cgtn.m3u8
 #EXTINF:-1 tvg-name="CGTN" group-title="地方台",CGTN
+http://english-livetx.cgtn.com/hls/yypdyyctzb_hd.m3u8
+#EXTINF:-1 tvg-name="CGTN" group-title="地方台",CGTN
 https://amg00405-rakutentv-cgtn-rakuten-i9tar.amagi.tv/master.m3u8
+#EXTINF:-1 tvg-name="CGTN" group-title="地方台",CGTN
+https://english-livebkali.cgtn.com/live/encgtn_0.m3u8
 #EXTINF:-1 tvg-name="CGTN记录" group-title="地方台",CGTN记录
 https://english-livebkali.cgtn.com/live/doccgtn_0.m3u8
 #EXTINF:-1 tvg-name="张靓颖" group-title="地方台",张靓颖
@@ -779,8 +763,6 @@ https://txmov2.a.kwimgs.com/bs3/video-hls/5199968844019002757_hlsb.m3u8
 https://txmov2.a.kwimgs.com/bs3/video-hls/5253167611834026799_hlsb.m3u8
 #EXTINF:-1 tvg-name="车载20首一" group-title="地方台",车载20首一
 https://txmov2.a.kwimgs.com/bs3/video-hls/5215731356265610157_hlsb.m3u8
-#EXTINF:-1 tvg-name="车载20首一" group-title="地方台",车载20首一
-http://ali-vl.cztv.com/channels/lantian/channel004/360p.m3u8
 #EXTINF:-1 tvg-name="车载20首二" group-title="地方台",车载20首二
 https://txmov2.a.kwimgs.com/bs3/video-hls/5246693600395718260_hlsb.m3u8
 #EXTINF:-1 tvg-name="车载20首三" group-title="地方台",车载20首三
@@ -1015,8 +997,6 @@ http://lxfile.lxxcb.cn:80/nmip-media/channellive/channel103799/playlist.m3u8
 http://l.cztvcloud.com/channels/lantian/SXdongtou1/720p.m3u8
 #EXTINF:-1 tvg-name="洞头综合" group-title="地方台",洞头综合
 http://l.cztvcloud.com/channels/lantian/SXdongtou1/720p.m3u8?zzhed?
-#EXTINF:-1 tvg-name="洞头综合" group-title="地方台",洞头综合
-http://ali-vl.cztv.com/channels/lantian/channel006/360p.m3u8
 #EXTINF:-1 tvg-name="津南一套" group-title="地方台",津南一套
 http://play.jinnantv.top/live/JNTV1.m3u8?ztianjd
 #EXTINF:-1 tvg-name="浙江休闲台" group-title="地方台",浙江休闲台
@@ -1041,12 +1021,6 @@ http://ali-vl.cztv.com/channels/lantian/channel006/360p.m3u8
 https://ali-m-l.cztv.com/channels/lantian/channel006/1080p.m3u8
 #EXTINF:-1 tvg-name="浙江留学" group-title="地方台",浙江留学
 http://ali-vl.cztv.com/channels/lantian/channel009/360p.m3u8
-#EXTINF:-1 tvg-name="浙江留学" group-title="地方台",浙江留学
-http://ali-vl.cztv.com/channels/lantian/channel003/360p.m3u8
-#EXTINF:-1 tvg-name="浙江经济生活" group-title="地方台",浙江经济生活
-http://ali-xwl.cztv.com/live/channel021080Plxw.m3u8
-#EXTINF:-1 tvg-name="浙江经济生活" group-title="地方台",浙江经济生活
-http://ali-xwl.cztv.com/live/channel02720Plxw.m3u8
 #EXTINF:-1 tvg-name="浙江经济生活" group-title="地方台",浙江经济生活
 http://ali-vl.cztv.com/channels/lantian/channel003/360p.m3u8
 #EXTINF:-1 tvg-name="浙江经济生活" group-title="地方台",浙江经济生活
@@ -1057,8 +1031,6 @@ https://ali-m-l.cztv.com/channels/lantian/channel003/1080p.m3u8
 http://ali-m-l.cztv.com/channels/lantian/channel003/720p.m3u8
 #EXTINF:-1 tvg-name="浙江钱江都市" group-title="地方台",浙江钱江都市
 http://ali-xwl.cztv.com/live/channel021080Plxw.m3u8
-#EXTINF:-1 tvg-name="浙江钱江都市" group-title="地方台",浙江钱江都市
-https://ali-xwl.cztv.com/live/channel021080Plxw.m3u8
 #EXTINF:-1 tvg-name="浙江钱江都市" group-title="地方台",浙江钱江都市
 http://ali-xwl.cztv.com/live/channel02720Plxw.m3u8
 #EXTINF:-1 tvg-name="浙江钱江都市" group-title="地方台",浙江钱江都市
@@ -1322,11 +1294,11 @@ https://epg.pw/stream/36b38b4c010474566de14e477a1113b335f32a4e5811548b7119b289ab
 #EXTINF:-1 tvg-name="CHC动作电影" group-title="电影",CHC动作电影
 http://120.198.86.186:9901/tsfile/live/1047_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 tvg-name="CHC动作电影" group-title="电影",CHC动作电影
+http://120.238.84.45:9901/tsfile/live/1094_1.m3u8?key=txiptv&playlive=1&authid=0
+#EXTINF:-1 tvg-name="CHC动作电影" group-title="电影",CHC动作电影
 http://120.238.94.82:9901/tsfile/live/1052_1.m3u8
 #EXTINF:-1 tvg-name="CHC动作电影" group-title="电影",CHC动作电影
 http://192.151.150.154/live/chcdz.m3u8
-#EXTINF:-1 tvg-name="CHC动作电影" group-title="电影",CHC动作电影
-http://120.238.84.45:9901/tsfile/live/1094_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 tvg-name="CHC动作电影" group-title="电影",CHC动作电影
 http://139.155.176.95:1905/644368714
 #EXTINF:-1 tvg-name="CHC家庭影院" group-title="电影",CHC家庭影院
@@ -1340,9 +1312,9 @@ http://116.52.173.166:1234/952383261
 #EXTINF:-1 tvg-name="CHC影迷电影" group-title="电影",CHC影迷电影
 http://139.155.176.95:1905/952383261
 #EXTINF:-1 tvg-name="湖南电影" group-title="电影",湖南电影
-http://218.77.84.102:85/tsfile/live/149/2005_1.m3u8?key=txiptv
-#EXTINF:-1 tvg-name="湖南电影" group-title="电影",湖南电影
 http://110.53.235.13:19901/tsfile/live/1006_1.m3u8?key=txiptv&playlive=1&authid=0
+#EXTINF:-1 tvg-name="湖南电影" group-title="电影",湖南电影
+http://218.77.84.102:85/tsfile/live/149/2005_1.m3u8?key=txiptv
 #EXTINF:-1 tvg-name="淘电影" group-title="电影",淘电影
 http://36.110.54.118:866/hls/21/index.m3u8
 #EXTINF:-1 tvg-name="经典电影" group-title="电影",经典电影
@@ -1358,19 +1330,19 @@ https://hrtv.118138.xyz/hr/6Z2W5aSp55S15b2x.m3u8
 #EXTINF:-1 tvg-name="龙华电影" group-title="电影",龙华电影
 http://8.fast.hidns.vip/163189/lhdy
 #EXTINF:-1 tvg-name="龙华电影" group-title="电影",龙华电影
-https://hrtv.118138.xyz/hr/6b6Z5Y2O55S15b2x.m3u8
-#EXTINF:-1 tvg-name="龙华电影" group-title="电影",龙华电影
 http://cdn5.163189.xyz/163189/lhdy
+#EXTINF:-1 tvg-name="龙华电影" group-title="电影",龙华电影
+https://hrtv.118138.xyz/hr/6b6Z5Y2O55S15b2x.m3u8
 #EXTINF:-1 tvg-name="龙华经典" group-title="电影",龙华经典
 https://8.fast.hidns.vip/163189/lhjd
 #EXTINF:-1 tvg-name="龙华经典" group-title="电影",龙华经典
-https://hrtv.118138.xyz/hr/6b6Z5Y2O57uP5YW4.m3u8
-#EXTINF:-1 tvg-name="龙华经典" group-title="电影",龙华经典
 http://cdn5.163189.xyz/163189/lhjd
-#EXTINF:-1 tvg-name="龙华洋片" group-title="电影",龙华洋片
-https://8.fast.hidns.vip/163189/lhyp
+#EXTINF:-1 tvg-name="龙华经典" group-title="电影",龙华经典
+https://hrtv.118138.xyz/hr/6b6Z5Y2O57uP5YW4.m3u8
 #EXTINF:-1 tvg-name="龙华洋片" group-title="电影",龙华洋片
 http://cdn5.163189.xyz/163189/lhyp
+#EXTINF:-1 tvg-name="龙华洋片" group-title="电影",龙华洋片
+https://8.fast.hidns.vip/163189/lhyp
 #EXTINF:-1 tvg-name="东森洋片台" group-title="电影",东森洋片台
 https://hrtv.118138.xyz/hr/5Lic5qOu5rSL54mH.m3u8
 #EXTINF:-1 tvg-name="东森洋片台" group-title="电影",东森洋片台
